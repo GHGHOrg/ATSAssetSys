@@ -1,6 +1,6 @@
 # plan/iterations/44b-release-1.3.0.md
 
-Stage: Build. Status: approved 2026-11-28 (your A), decisions 0 to 4 (your A); step 3 built: versionName 1.3.0, versionCode 56, the version check's dry run passes ("versionCode 56 is higher than v1.2.0's 53"). Branch docs/iter-44a-merged, from main (b021aad), shared with 44a's merge record (your A, 2026-11-28: one pull request for the record, this file and the version raise).
+Stage: Deploy. Status: released: v1.3.0 published 2026-11-30 and Latest (first as a draft, your A); your app 1.3.0 (versionCode 56) installed over 1.2.0 with the uid kept and the smoke check passed (section 14); pull request #252 (44a's merge record, this file and the version raise) merged as b497bba, the tag on it; the Deploy review of 44b: no High, one new Low (open item 80; section 13). The records' pull request is from branch docs/iter-44b-released, in a separate worktree (your A, 2026-11-30: your CR8 work in the main copy untouched). Approved 2026-11-28 (your A), decisions 0 to 4 (your A).
 Source: plan.md section 4 (row 44b); intent/intent-cr-07-design-system.md (CR7, final) and iteration 44a (CR7 built, merged as b021aad); spec/spec.md v10; plan/release.md (a release's steps); CLAUDE.md section 4 (version rules after 1.0.0). No intent file: this iteration changes no app behaviour, only versionName and versionCode (as 40 and 42).
 
 ## 1. Outcome
@@ -77,4 +77,15 @@ Step 2, since v1.2.0 (2026-11-28), by reading the records, not the code again: #
 - Low: open items 78 (dp defaults and font weights in code, K9) and 79 (two unused imports): left open (your B, 44a).
 None blocks the release: none changes a figure, a stored value or a backup, and each was seen on the phone or in the code.
 
-Step 9: written after the release.
+Step 9, the release's own steps (2026-11-30):
+- High, Medium: none new.
+- Low (new): at the smoke check, Logcat by uid showed once SQLCipher's CloseGuard warning "A resource was acquired at attached stack trace but never released ... Explicit termination method 'close' not called": a database connection opened through Room's driver (`SQLCipherDriver.open`, first reached from RoomRecordStore.loadCashEntries, RoomRecordStore.kt:73) was collected without being closed. No data in it; the data layer is unchanged since before 1.2.0, so it most likely came with earlier releases too (not checked). Open item 80.
+- The release's steps followed plan/release.md: the tag on the merge commit, signed and verified; release.yml green; the certificate equal to every release's; the install over 1.2.0 with the uid kept; the smoke check passed; the Release published with its record.
+
+## 14. The release (steps 4 to 9)
+- Step 4: the tag `v1.3.0` on b497bba (#252's merge commit), annotated and GPG-signed by you ("Good signature"), equal on GitHub. release.yml run 46163540004 green: the version check, the release build, the class check; artifact `release-v1.3.0`: app-release-unsigned.apk 15,337,504 bytes, SHA-256 E6670F27A1E1936BC78A89D6B2D1552AE0E42CD589CDAA3FECDCD953BCEFBF44; mapping.txt 35,752,477 bytes, SHA-256 172607B06FE04ABC5078D0811014771989A733113D62263CDD521B721205B8E6.
+- Step 5: signed by you in your terminal: ats-1.3.0.apk, 15,388,031 bytes, SHA-256 02D8D6D5054C26B4F4B10A2CA1CD40EC4D6BBE136204F93C3517C47ED6438964; `apksigner verify --print-certs -Werr` passed, certificate `CN=ATS Asset System`, SHA-256 8115d618f042c3dd9f34ee7e19c91ef8c2eec8507ac0b9a915d86c3b1182cb01 (C21: equal); `zipalign -c` passed; aapt2: app.ghghorg.atsassets, versionCode 56, 1.3.0, not debuggable.
+- Step 6: a backup on 1.2.0 with the figures noted (you), kept with the signed APK until the next release.
+- Step 7: before, versionCode 53 (`1.2.0`), uid 10455; `adb install -r` succeeded (AC-35); after, versionCode 56 (`1.3.0`), uid 10455 kept, not debuggable.
+- Step 8: the smoke check (AC-64) passed: unlock, the figures of step 6, a holding, a price update, a backup export. Logcat by uid 10455, 00:39 to 00:42 on 2026-11-29 (302 lines): no crash, no amount, ticker, key or URL; the one CloseGuard warning above (open item 80). The GitHub Release `1.3.0` on `v1.3.0` with the notes of plan/release.md section 5 (your A for the wording), created as a draft and published by you 2026-11-30 11:50 UTC, Latest.
+- Step 9: ATS Dev `1.3.0-dev.56` (45,665,025 bytes) installed over `1.2.0-dev.55` with `adb install -r` on 2026-11-30, uid 10448 kept (decision 3). The records' pull request (CLAUDE.md: a release needs two).
