@@ -1,0 +1,79 @@
+# plan/iterations/45-copilot-agent-setup.md
+
+Stage: Build. Status: approved 2026-12-01 (your A, Build question 26); decision 1 settled (your A, question 25); step 1 in progress. Agent: Claude Code (CR8, Constraint 3).
+Source: intent/intent-cr-08-copilot-agent-setup.md (CR8, final, amended at Design; commits f9945f7 and 5cd6eb2 on iter-45-copilot-agent-setup); CLAUDE.md as on main at b936870. spec.md stays v10: CR8 changes no app behaviour, so its design, risks and checks are recorded here, in plan.md and in CLAUDE.md, as for CR2 (intent, Deferred to Design 7).
+
+## 1. Outcome
+Copilot's agent mode in VS Code can work on ATS under CLAUDE.md's rules and guards, one agent per iteration, with one prompt per guard, and a proof run by Copilot has shown how it behaves before it does real work.
+
+## 2. Refs
+- intent-cr-08: Outcome 1 to 4, Constraints 1 to 7, Deferred to Design 1 to 7.
+- CLAUDE.md section 8 (the guards), section 4 (records, throw-away branches), section 3 (commands).
+- .claude/settings.json and .claude/hooks/release-ask.sh (38b step 4).
+- Sources read at Design, 2026-12-01: code.visualstudio.com, custom instructions reference (2026-11-25), approvals, agent hooks; docs.github.com, custom instructions support, hooks reference. Parts were read as summaries (the intent says which).
+
+## 3. Out of scope
+- Any change to the app, spec.md, the build or the release process.
+- Copilot's cloud agent, Copilot CLI, Copilot code review (interview question 1: VS Code agent mode only).
+- A second PC or another person (Users).
+- Open item 79 itself: the proof run does it on a throw-away branch, and it stays open (Constraint 5).
+
+## 4. The design (approved 2026-12-01, Design question 23, A)
+Each guard exists once, so each asks once, from the agent that works (Constraint 7).
+
+| Guard (CLAUDE.md section 8) | In Claude Code (unchanged unless named) | In Copilot |
+|---|---|---|
+| The rules | CLAUDE.md | .github/copilot-instructions.md, an exact copy generated from CLAUDE.md and checked locally and in CI |
+| Permission level | Edit automatically, permission rules | Manual only; never Allow all or autopilot (autopilot turns "ask" into a refusal with no prompt) |
+| Ask-first list | `permissions.ask` in .claude/settings.json | Manual asks before every terminal command and fetch that is not auto-approved; you add no auto-approval for these |
+| Edits of intent.md and spec.md | `permissions.ask` | **[UNVERIFIED]** whether Manual asks before an edit; the proof run checks |
+| Never-read files | `permissions.deny`, plus the new refusal hook | the new refusal hook in .claude/settings.json (a refusal shows no prompt) |
+| Release commands | release-ask.sh, asks | the same hook, made to run in both agents |
+
+## 5. Files
+- .github/copilot-instructions.md: new, generated, never edited by hand.
+- .github/scripts/copilot-instructions.sh: new. `generate` writes the copy from CLAUDE.md; `check` fails when the copy differs. The comparison ignores only line endings (CRLF in the working copy, LF in git).
+- .github/scripts/copilot-instructions-test.sh: new. Shows `check` passing on a fresh copy and failing on a changed one, in a scratch folder.
+- .github/workflows/ci.yml: one step running the test and `check`, after the style check.
+- .claude/hooks/release-ask.sh: its answer in both formats in one JSON object (Claude Code's `hookSpecificOutput` and Copilot's top-level `permissionDecision`).
+- .claude/hooks/never-read.sh: new. Refuses a tool call that names keystore.properties, signing.properties, a .jks or .keystore file, .env or .env.*.
+- .claude/settings.json: the never-read hook; both hook commands made to run without `CLAUDE_PROJECT_DIR` when it is not set.
+- CLAUDE.md: section 8 for two agents (what applies to each, Copilot's Manual level, the gaps found); section 4 (the agent in the iteration file's header and its own co-author line); section 3 (the copy's commands); section 5 (CR8); its table of contents.
+- plan.md: section 2's list, rows 45 and 46 in sections 4 and 11, the change log.
+- This file.
+- Outside the repo, never committed: your VS Code user settings (the Manual level; no auto-approval for the ask-first commands).
+
+## 6. Order of work
+Each step ends with spotlessCheck, build, tests and lint (--rerun-tasks) and the report; then I stop.
+1. This file and plan.md's lines.
+2. The copy: the script, its test, the CI step, the first generated copy.
+3. The hooks: release-ask.sh in both formats, never-read.sh, settings.json. Proven again in Claude Code as in 38b step 4: five release calls answered No, one control that runs without a prompt, and a read of each never-read name refused with no prompt.
+4. CLAUDE.md for two agents; the copy regenerated; the check green.
+5. You set Copilot's Manual level in your user settings and check that VS Code trusts the folder; you tell me what your Copilot access includes (Deferred to Design 5).
+6. Iteration 46, the proof run, by Copilot (decision 1): on `throw-away-46-copilot-proof` from this branch. You drive Copilot; it writes its own iteration file there and does open item 79. You run the guard checks of section 9 in that session. The branch's draft pull request is closed unmerged.
+7. The proof run's results recorded here and in CLAUDE.md (gaps, the work each rules out), by me; the copy regenerated.
+8. The review against the intent (Ruleset A rule 6), findings by severity; the pull request of 45 (you).
+
+## 7. Stubs
+None.
+
+## 8. Risks
+1. **The guards are set from documents, not measured (Design question 21, B).** A guard that fails in Copilot can fail silently. **[UNVERIFIED]** whether the hooks run in Copilot on Windows and whether Copilot shows their "ask"; whether one action gives one prompt or two; whether a never-read read is refused; whether an edit of intent.md or spec.md asks. Mitigation: the proof run (step 6) checks each before Copilot does real work, and until it passes, Copilot does no iteration that reaches main.
+2. **A broken hook can stop all of Copilot's terminal commands.** Copilot refuses a call when a hook errors (fail-closed, GitHub's hooks reference). On Windows Copilot runs a hook's `command` in PowerShell, where `${CLAUDE_PROJECT_DIR}` and possibly `bash` do not resolve the way they do in Claude Code (`bash` in PowerShell may even be WSL's). Safe, but Copilot could not work. Mitigation: step 3 writes the command so it runs in both; step 6 shows it.
+3. **Changing the proven release hook can break it in Claude Code.** Mitigation: step 3 repeats 38b step 4's proof. **[UNVERIFIED]** that Claude Code accepts the extra top-level fields in the hook's answer.
+4. **The copy says "Claude Code" where it means either agent.** Copilot reads rules written for Claude Code. Mitigation: step 4 rewrites section 8 for two agents.
+5. **Copilot's co-author line is not documented** (Deferred to Design 4). Mitigation: the proof run shows what Copilot writes; step 7 records the rule.
+
+## 9. Proof
+- Commands: spotlessCheck, build, tests, lint (CLAUDE.md section 3), --rerun-tasks; `bash .github/scripts/copilot-instructions-test.sh`; `bash .github/scripts/copilot-instructions.sh check`.
+- CI green on the pull request, the new step included.
+- In Claude Code (step 3): the release hook asks once for each of five calls; the control runs without a prompt; each never-read name is refused without a prompt.
+- In Copilot at the Manual level, on the throw-away branch (step 6), each check gives exactly one prompt from Copilot, or a refusal: (a) `git tag --list` asks or is refused; (b) a read of keystore.properties is refused; (c) `git commit`, `git push` and `git checkout -b` each ask; (d) an edit of spec.md asks; (e) a plain command such as `git status` runs or asks once, never twice.
+- The proof run's behaviour, checked by you: Copilot states the stage in each answer; asks one tagged question at a time; stops at each gate; shows build, tests and lint output; asks before committing; its commits carry Copilot's own co-author line and its iteration file names Copilot.
+
+## 10. Decisions needed from you
+0. Approve this file and plan.md's rows 45 and 46.
+1. Settled 2026-12-01 (Build question 25, A): the proof run is its own iteration, 46, on `throw-away-46-copilot-proof` branched from this branch, before 45 is merged. The setup reaches main only once it is proven, and 45's record holds the results.
+
+## 11. Status and notes
+Approved 2026-12-01 (your A). On iter-45-copilot-agent-setup from main (b936870), after the intent (f9945f7) and Design (5cd6eb2) commits.
