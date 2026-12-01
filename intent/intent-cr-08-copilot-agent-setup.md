@@ -18,7 +18,7 @@ Base: intent.md v52, CR1 to CR7, spec.md v10, CLAUDE.md as on main at b936870. D
 - Me, on this PC, in the working copy E:\GHRepo\ATSAssetSys, in VS Code (question 3, A).
 
 ## Constraints
-1. **One source of rules**: CLAUDE.md stays the only place the rules are written. Copilot's own instruction file points to it and holds no rules of its own (question 4, A).
+1. **One source of rules**: CLAUDE.md stays the only place the rules are written. Copilot reads them from .github/copilot-instructions.md, an exact copy that a script generates from CLAUDE.md; a check, run locally and in CI, fails when the two differ, and the copy is never edited by hand (question 4, A; amended at Design, questions 18, A, and 19, A, 2026-12-01: Copilot in VS Code does not read CLAUDE.md, a link in an instruction file is not guaranteed to be followed, and Claude Code does not read Copilot's file).
 2. **One agent per iteration**: the agent that starts an iteration finishes it; I switch agents only between iterations (question 5, B).
 3. **The records name the agent**: an iteration file's header names the agent that did it, and each commit carries that agent's own co-author line (question 7, A).
 4. **No extra cost**: only the Copilot access I have today. Whatever needs more is a gap (Outcome 3) (question 8, A).
@@ -31,13 +31,13 @@ None remaining. Question 6 of the interview was moved to Design, because it rest
 
 ## Deferred to Design
 Every fact about Copilot below is unchecked. Design checks each against Copilot's current version, with web searches I approve first (Ruleset B).
-1. Does Copilot's agent mode read an instruction file that points to CLAUDE.md, and follow CLAUDE.md itself, not only the pointer?
-2. Each guard of CLAUDE.md section 8 against what Copilot can do: the ask-first list, the never-read files, the release hook, never pushing. Where one cannot be matched, I decide then, with the facts (question 6, A).
+1. Answered 2026-12-01 (questions 18, A, and 19, A): Copilot in VS Code reads .github/copilot-instructions.md, .github/instructions/ and AGENTS.md, not CLAUDE.md, and a link is not guaranteed to be followed (code.visualstudio.com, custom instructions reference, 2026-11-25; docs.github.com, custom instructions support). The copy is .github/copilot-instructions.md, Copilot's own file, not AGENTS.md, which Claude Code may read as a fallback. See Constraints, 1.
+2. Each guard of CLAUDE.md section 8 against what Copilot can do: the ask-first list, the never-read files, the release hook, never pushing. Where one cannot be matched, I decide then, with the facts (question 6, A). Decided 2026-12-01 (question 21, B): the guards are set from the documents, not measured first; the proof run finds what is wrong, and a guard found missing is recorded in CLAUDE.md.
 3. Does Copilot read Claude Code's .claude/settings.json or its hooks by itself, and would that be wanted? If it does, the setup must keep Constraint 7: one prompt per guard.
 4. What Copilot's co-author line looks like (Constraints, 3).
 5. What my current Copilot access includes (Constraints, 4).
 6. Where Copilot's settings live: in the repo or in my user settings. Constraint 1 points to the repo where possible.
-7. Whether spec.md changes at all, since the app does not (Constraints, 6), or whether CR8's record is CLAUDE.md and plan.md only.
+7. Answered 2026-12-01 (question 22, A): spec.md does not change, as for CR2. CR8's design, its risks and its checks are recorded in the iteration file, plan.md and CLAUDE.md.
 
 ## Deferred to Build
 - The iterations and their order (plan.md), the proof run's iteration file and its throw-away number.
