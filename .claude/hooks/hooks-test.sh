@@ -45,4 +45,15 @@ for path in "CLAUDE.md" "app/build.gradle.kts" "gradle.properties" "README.md"; 
 done
 check "never-read lets through \$env: in PowerShell" never-read.sh '{"tool_name":"PowerShell","tool_input":{"command":"& \"$env:ANDROID_HOME\\platform-tools\\adb.exe\" devices"}}' 0 ""
 
+for path in 'e:\\GHRepo\\ATSAssetSys\\spec\\spec.md' 'E:\\GHRepo\\ATSAssetSys\\intent\\intent.md' 'spec/spec.md' '/e/GHRepo/ATSAssetSys/intent/intent.md'; do
+  for field in file_path filePath path; do
+    check "edit asks: $field $path" edit-ask.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"$field\":\"$path\",\"old_string\":\"a\",\"new_string\":\"b\"}}" 0 "$both"
+  done
+done
+check "edit asks, Claude format" edit-ask.sh '{"tool_name":"Write","tool_input":{"file_path":"spec/spec.md","content":"x"}}' 0 "$claude"
+for path in 'e:\\GHRepo\\ATSAssetSys\\CLAUDE.md' 'plan/plan.md' 'intent/intent-cr-08-copilot-agent-setup.md' 'spec/wireframes/spec.md' 'myspec/spec.md'; do
+  check "edit silent: $path" edit-ask.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$path\",\"old_string\":\"a\",\"new_string\":\"b\"}}" 0 ""
+done
+check "edit silent: text naming spec/spec.md in another file" edit-ask.sh '{"tool_name":"Edit","tool_input":{"file_path":"plan/plan.md","old_string":"spec/spec.md v10","new_string":"spec/spec.md v11"}}' 0 ""
+
 exit "$failed"

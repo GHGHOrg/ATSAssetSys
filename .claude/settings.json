@@ -49,9 +49,7 @@
       "PowerShell(git stash drop *)",
       "Bash(git stash drop *)",
       "PowerShell(Move-Item *)",
-      "Bash(mv *)",
-      "Edit(spec/spec.md)",
-      "Edit(intent/intent.md)"
+      "Bash(mv *)"
     ],
     "deny": [
       "Read(keystore.properties)",
@@ -79,6 +77,15 @@
           {
             "type": "command",
             "command": "git -c alias.ats-never-read=!.claude/hooks/never-read.sh ats-never-read"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git -c alias.ats-edit-ask=!.claude/hooks/edit-ask.sh ats-edit-ask"
           }
         ]
       }
