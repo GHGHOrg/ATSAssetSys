@@ -1,6 +1,6 @@
 # plan/iterations/45-copilot-agent-setup.md
 
-Stage: Build. Status: approved 2026-12-01 (your A, Build question 26); decision 1 settled (your A, question 25); steps 1 to 7 built, iteration 46 passed (your A, 2026-12-01); step 8 next. Agent: Claude Code (CR8, Constraint 3).
+Stage: Build. Status: approved 2026-12-01 (your A, Build question 26); decision 1 settled (your A, question 25); steps 1 to 7 committed, iteration 46 passed (your A, 2026-12-01); step 8 (review) built, its findings fixed; the merge next. Agent: Claude Code (CR8, Constraint 3).
 Source: intent/intent-cr-08-copilot-agent-setup.md (CR8, final, amended at Design; commits f9945f7 and 5cd6eb2 on iter-45-copilot-agent-setup); CLAUDE.md as on main at b936870. spec.md stays v10: CR8 changes no app behaviour, so its design, risks and checks are recorded here, in plan.md and in CLAUDE.md, as for CR2 (intent, Deferred to Design 7).
 
 ## 1. Outcome
@@ -39,6 +39,7 @@ Each guard exists once, so each asks once, from the agent that works (Constraint
 - .claude/hooks/never-read.sh: new. Refuses a tool call that names keystore.properties, signing.properties, a .jks or .keystore file, .env or .env.*.
 - .claude/settings.json: the never-read hook; both hook commands made to run without `CLAUDE_PROJECT_DIR` when it is not set.
 - .claude/hooks/edit-ask.sh: new (departure 3, step 5): asks before an edit of intent/intent.md or spec/spec.md, for both agents; Claude Code's two `Edit(...)` ask rules removed from .claude/settings.json.
+- .claude/hooks/edit-ask.sh, step 8 (departure 5): also asks before an edit, a new file, a delete or a move in .claude/hooks/, and before any patch that deletes or moves a file.
 - .claude/hooks/hooks-test.sh: new (departure 1): feeds made-up tool calls to both hooks; run locally and in CI's check step.
 - CLAUDE.md: section 8 for two agents (what applies to each, Copilot's Manual level, the gaps found); section 4 (the agent in the iteration file's header and its own co-author line); section 3 (the copy's commands); section 5 (CR8); its table of contents.
 - plan.md: section 2's list, rows 45 and 46 in sections 4 and 11, the change log.
@@ -110,4 +111,10 @@ Approved 2026-12-01 (your A). On iter-45-copilot-agent-setup from main (b936870)
   - Afterwards the pattern was removed and the test file deleted (your yes); git status clean; hooks-test.sh 60 of 60.
 - Iteration 46 passed (your A, 2026-12-01): every check of section 9 met, and each hook proven in Copilot on real calls. Risk 1 settled; risk 2 settled (the hooks ran in Copilot through the git alias, and `git status` ran).
 - Step 7 built: these results; CLAUDE.md section 6 (two pitfalls: Copilot cannot see its own prompts and may leave its record stale; its checkpoint refs) and section 8 (46 passed; the guards measured; commit, push and branch creation guarded only by the Manual level; each hook proven; the edit hook's Windows path; Copilot's co-author line); open item 81 (no repo hook for commit and push in Copilot); plan.md rows 45 and 46 and the change log; the copy regenerated.
+- Step 7 committed (731e4a5, your A).
+- Step 8, the review against CR8's intent and this file (Ruleset A rule 6), 2026-12-01. Met: Outcomes 1, 2 and 4; Constraints 1 to 4, 6 and 7. Findings by severity, each settled with you:
+  1. Medium, fixed (your A; departure 5): the guards' own scripts in .claude/hooks/ could be changed by Copilot with no prompt (VS Code's sensitive list covers .claude/settings.json only). edit-ask.sh now asks before an edit, a new file, a delete or a move there, with the reason "Edit of a guard script in .claude/hooks/ (45 hook, step 8)". In Claude Code an edit of .claude/hooks/hooks-test.sh showed one prompt, Claude Code's own protection of .claude/, not the hook's (your report): Claude Code was guarded already, and my first statement that my edit of never-read.sh ran with no prompt was not something I saw. In Copilot: one prompt with the step 8 reason; Skip; the file unchanged.
+  2. Medium, fixed (your A: probe first): Copilot's apply_patch renamed a test file (probe-45-delete.txt to probe-45-moved.txt) with no prompt at all, though deleting and moving are on the ask-first list. edit-ask.sh now asks for any patch with a "*** Delete File:" or "*** Move to:" line, with the reason "Delete or move of a file (45 hook, step 8)"; only when the input is patch text, so a Claude Code edit whose text names such a line stays silent. In Copilot (a new session): the rename and the delete each gave one prompt with that reason; Skip; the file unchanged; then deleted (your yes). hooks-test.sh 87 of 87.
+  3. Low, done (your A): Constraint 5's draft pull request for throw-away-46-copilot-proof had not been made. Draft pull request #256 created by me at your request (a one-time exception to "I push, and I create … pull requests", your words "Create this PR once"), so CI and the screen tests run on Copilot's commits: every check green at the first attempt on 425caca (CI build 5m 56s, the screen tests' 3 shards and count job, CodeQL). You close it unmerged and delete the branch on origin.
+  4. Low, done (your A): the diagnostic log .git/ats-hook-log.txt from step 6 deleted (your yes).
 - Pull request #255's checks green at the first attempt on 57cf887 (CI 4m 38s with the new step: 8 of 8, the copy equal, 27 of 27; screen tests 3 shards; CodeQL).
