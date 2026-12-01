@@ -38,6 +38,7 @@ Each guard exists once, so each asks once, from the agent that works (Constraint
 - .claude/hooks/release-ask.sh: its answer in both formats in one JSON object (Claude Code's `hookSpecificOutput` and Copilot's top-level `permissionDecision`).
 - .claude/hooks/never-read.sh: new. Refuses a tool call that names keystore.properties, signing.properties, a .jks or .keystore file, .env or .env.*.
 - .claude/settings.json: the never-read hook; both hook commands made to run without `CLAUDE_PROJECT_DIR` when it is not set.
+- .claude/hooks/hooks-test.sh: new (departure 1): feeds made-up tool calls to both hooks; run locally and in CI's check step.
 - CLAUDE.md: section 8 for two agents (what applies to each, Copilot's Manual level, the gaps found); section 4 (the agent in the iteration file's header and its own co-author line); section 3 (the copy's commands); section 5 (CR8); its table of contents.
 - plan.md: section 2's list, rows 45 and 46 in sections 4 and 11, the change log.
 - This file.
@@ -77,3 +78,7 @@ None.
 
 ## 11. Status and notes
 Approved 2026-12-01 (your A). On iter-45-copilot-agent-setup from main (b936870), after the intent (f9945f7) and Design (5cd6eb2) commits.
+- Step 1 committed (8685b18): spotlessCheck, build, tests, lint green (1,637 tests, 1 skipped; lint 7 findings, as listed in CLAUDE.md).
+- You asked (2026-12-01) to go on through the steps until a commit is needed, with one commit per step. Each green step's tree is held through a scratch index (CLAUDE.md pitfall) and committed in order after your yes.
+- Step 2 built: copilot-instructions.sh (generate, check), its test (8 of 8 ok), the CI step, the first copy (check: equal). Full run green (1,637 tests, lint 7). Held as tree 0a24b9c (4 files).
+- Step 3 built. Finding: in PowerShell, `bash` is WSL's launcher (C:\Windows\System32\bash.exe), not Git Bash, and PowerShell 5.1 is the only PowerShell here, so a hook command `bash …` would not run in Copilot (risk 2). Departure 2: both hooks run through a git alias (`git -c alias.ats-…=!.claude/hooks/….sh ats-…`): git runs it with its own shell from the repository's top folder, from PowerShell or bash, with no quotes, no `CLAUDE_PROJECT_DIR` and no user path in the file; tried from both shells and from a subfolder. Departure 1: hooks-test.sh (27 of 27 ok), in CI's check step. The proof in Claude Code, live in this session after settings.json changed: the never-read hook refused Bash, Grep and PowerShell with its reason and no prompt (the Read tool is refused first by permissions.deny); the control `git status` ran with no prompt; the release hook asked with "Release command (38b hook, 45)" for five calls (`git tag --list`, `gh release`, `adb install`, `assembleRelease`, `git -C . tag -s`), the first three answered Yes by you at the first try and No at the second, the last two No. So Claude Code accepts the answer in both formats (risk 3 settled for Claude Code).

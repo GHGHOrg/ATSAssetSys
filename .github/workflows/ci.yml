@@ -21,10 +21,12 @@ jobs:
       - name: Style check
         run: ./gradlew spotlessCheck
       # 45 step 2 (CR8, Constraint 1): Copilot's rules are an exact copy of CLAUDE.md; the script's own test, then the copy.
-      - name: Copilot instructions check
+      # 45 step 3: the guard hooks' own test (release-ask.sh asks, never-read.sh refuses).
+      - name: Copilot instructions and hooks check
         run: |
           bash .github/scripts/copilot-instructions-test.sh
           bash .github/scripts/copilot-instructions.sh check
+          bash .claude/hooks/hooks-test.sh
       - name: Build
         run: ./gradlew :core:assemble :app:assembleDebug
       - name: Unit tests

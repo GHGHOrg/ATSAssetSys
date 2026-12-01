@@ -4,6 +4,9 @@
 #   adb ... install (uninstall included), git ... tag, gh release, assembleRelease / bundleRelease / packageRelease.
 # It reads the whole tool call (JSON on stdin) and matches it as text, so a command inside another one still asks;
 # a description naming one of them asks as well. Anything else gets no answer from this hook (exit 0, no output).
+# 45 step 3 (CR8): Copilot in VS Code reads this hook from .claude/settings.json too. Its answer is given in both
+# formats in one JSON object: Claude Code's hookSpecificOutput and Copilot's top-level permissionDecision.
+# settings.json runs it through a git alias, so it needs neither CLAUDE_PROJECT_DIR nor a shell's own `bash`.
 input="$(cat)"
 
 if printf '%s' "$input" | grep -Eiq \
@@ -11,6 +14,7 @@ if printf '%s' "$input" | grep -Eiq \
   -e '(^|[^[:alnum:]_-])git([[:space:]]+[^[:space:];&|]+)*[[:space:]]+tag([^[:alnum:]_-]|$)' \
   -e '(^|[^[:alnum:]_-])gh[[:space:]]+release([^[:alnum:]_-]|$)' \
   -e '(assemble|bundle|package)Release'; then
-  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Release command (38b hook): adb install, git tag, gh release or a release build. Answer each one yourself."}}'
+  reason='Release command (38b hook, 45): adb install, git tag, gh release or a release build. Answer each one yourself.'
+  printf '{"permissionDecision":"ask","permissionDecisionReason":"%s","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$reason" "$reason"
 fi
 exit 0
