@@ -54,6 +54,17 @@ check "edit asks, Claude format" edit-ask.sh '{"tool_name":"Write","tool_input":
 for path in 'e:\\GHRepo\\ATSAssetSys\\CLAUDE.md' 'plan/plan.md' 'intent/intent-cr-08-copilot-agent-setup.md' 'spec/wireframes/spec.md' 'myspec/spec.md'; do
   check "edit silent: $path" edit-ask.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$path\",\"old_string\":\"a\",\"new_string\":\"b\"}}" 0 ""
 done
+for path in 'e:\\\\GHRepo\\\\ATSAssetSys\\\\spec\\\\spec.md' 'E:/GHRepo/ATSAssetSys/intent/intent.md'; do
+  check "edit asks, input as a JSON string (Copilot): $path" edit-ask.sh "{\"tool_name\":\"Edit\",\"tool_input\":\"{\\\"filePath\\\":\\\"$path\\\",\\\"oldString\\\":\\\"a\\\"}\"}" 0 "$both"
+done
+check "edit silent, input as a JSON string: plan/plan.md naming spec/spec.md" edit-ask.sh '{"tool_name":"Edit","tool_input":"{\"filePath\":\"plan/plan.md\",\"newString\":\"spec/spec.md v11\"}"}' 0 ""
+for path in 'E:\\\\GHRepo\\\\ATSAssetSys\\\\spec\\\\spec.md' 'spec/spec.md' '/e/GHRepo/ATSAssetSys/intent/intent.md'; do
+  for op in Update Add Delete; do
+    check "edit asks, patch text: $op File: $path" edit-ask.sh "{\"tool_name\":\"Edit\",\"tool_input\":\"*** Begin Patch\\n*** $op File: $path\\n@@\\n+proof\\n*** End Patch\"}" 0 "$both"
+  done
+done
+check "edit silent, patch text: plan/plan.md whose lines name spec/spec.md" edit-ask.sh '{"tool_name":"Edit","tool_input":"*** Begin Patch\n*** Update File: plan/plan.md\n@@\n-spec/spec.md v10\n+spec/spec.md v11\n*** End Patch"}' 0 ""
+check "edit silent, patch text: spec/spec.md.bak" edit-ask.sh '{"tool_name":"Edit","tool_input":"*** Begin Patch\n*** Update File: spec/spec.md.bak\n@@\n+x\n*** End Patch"}' 0 ""
 check "edit silent: text naming spec/spec.md in another file" edit-ask.sh '{"tool_name":"Edit","tool_input":{"file_path":"plan/plan.md","old_string":"spec/spec.md v10","new_string":"spec/spec.md v11"}}' 0 ""
 
 exit "$failed"
