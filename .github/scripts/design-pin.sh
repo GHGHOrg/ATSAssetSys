@@ -35,7 +35,7 @@ fetch_tag() {
     exit 1
   fi
   tree="$(git -C "$scratch" rev-parse "refs/tags/$1^{tree}")"
-  commit="$(git -C "$scratch" rev-parse -q --verify "refs/tags/$1^{commit}" || true)"
+  commit="$(git -C "$scratch" rev-parse -q --verify "refs/tags/$1^{commit}" 2> /dev/null || true)"
 }
 
 pin_field() { sed -n "s/^ *\"$1\": *\"\([^\"]*\)\".*/\1/p" "$design/PIN.json"; }

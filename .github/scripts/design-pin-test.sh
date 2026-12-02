@@ -77,6 +77,8 @@ git -C "$app" config core.autocrlf true
 printf 'readme\r\n' > "$app/design/README.md"
 expect 0 "check ignores CRLF in the working copy" bash "$script" check "$app"
 git -C "$app" config --unset core.autocrlf
+# 47 step 8 (CI on #260): restore the file, or a runner without a global core.autocrlf sees the CRLF as a change.
+printf 'readme\n' > "$app/design/README.md"
 
 printf 'edited\n' > "$app/design/decisions.md"
 expect 1 "check fails on a changed file" bash "$script" check "$app"
