@@ -50,6 +50,20 @@ class FontFilesTest {
         }
     }
 
+    // 47 step 6 (spec C30): the pinned design system holds the font files themselves, under their original names; the
+    // app's copies in res/font/ are the same bytes, so a raised pin that changes a font turns this red until res/font/
+    // is copied again.
+    @Test
+    fun everyIndexedFont_isInThePinnedCopy_andEqualsResFont() {
+        for (font in fonts) {
+            val pinned = File(dir(), font.text("file"))
+            assertTrue("${pinned.name} in design/fonts/", pinned.isFile)
+            val shipped = File(resources, font.text("resource") + ".ttf")
+            assertEquals(font.text("file"), font.text("gitBlob"), gitBlob(pinned.readBytes()))
+            assertTrue("${shipped.name} equals ${pinned.name}", shipped.readBytes().contentEquals(pinned.readBytes()))
+        }
+    }
+
     @Test
     fun resFont_holdsOnlyTheIndexedFonts() {
         val shipped = resources.listFiles().orEmpty().map { it.name }.toSet()
