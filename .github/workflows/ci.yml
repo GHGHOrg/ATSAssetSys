@@ -27,6 +27,15 @@ jobs:
           bash .github/scripts/copilot-instructions-test.sh
           bash .github/scripts/copilot-instructions.sh check
           bash .claude/hooks/hooks-test.sh
+      # 47 step 6 (CR9, spec C30): design/ is a read-only copy of a tagged version of GHGHOrg/corporate-design-system,
+      # named in design/PIN.json. The script's own test (refresh runs a tag's checks with Node), then the copy itself.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Design system pin check
+        run: |
+          bash .github/scripts/design-pin-test.sh
+          bash .github/scripts/design-pin.sh check
       - name: Build
         run: ./gradlew :core:assemble :app:assembleDebug
       - name: Unit tests

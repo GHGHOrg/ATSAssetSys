@@ -1,10 +1,10 @@
 # Corporate Design System
 
-Copied into the ATS repo on 2026-11-27 from the Corporate Design System artifact, version 47 (CR7, C29). From now on this copy leads (D-22): a change starts here.
+Copied into the ATS repo on 2026-11-27 from the Corporate Design System artifact, version 47 (CR7, C29). Since 2026-12-02 it lives in its own repository, GHGHOrg/corporate-design-system, which leads (D-22, D-48): a change starts there, by pull request, and an app uses a tagged version.
 
-A design system for the apps made here, not for one app alone. Its first app is ATS Asset System, a personal Android asset tracker with one user, and the rules and screens below come from it. It's being set by interview, and this page records the system as it stands. Its source of truth will be token files in the repo (decision D-02). This page is a readable view of them, not the source.
+A design system for the apps made here, not for one app alone. Its first app is ATS Asset System, a personal Android asset tracker with one user, and the rules and screens below come from it. Its source of truth is the token files in this repository (D-02); this page is a readable view of them, not the source. Paths written as `design/…` below are this repository's root; ATS keeps its pinned copy at `design/`.
 
-Status on 2026-11-26: Plan stage. Nothing here has changed the app yet. A change to the app's look goes through a change request (intent-cr-07) and spec.md first.
+Status on 2026-12-02: built, and used by ATS since 1.3.0 (CR7). The sections below describe the system as ATS uses it; a fuller, app-neutral README comes with the second app.
 
 ## The first app it serves: ATS Asset System
 

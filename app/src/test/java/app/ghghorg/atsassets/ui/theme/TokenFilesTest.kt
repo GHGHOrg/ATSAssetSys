@@ -1,13 +1,11 @@
 package app.ghghorg.atsassets.ui.theme
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -15,12 +13,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import kotlin.math.roundToInt
 
 // 44a step 3 (CR7; spec 6, Visual design; K9; design/decisions.md D-04, D-20, D-21): the design token files in
-// design/tokens/ are W3C design tokens (DTCG 2025.10). Light and dark hold the same tokens, every color is a DTCG
-// color object whose hex matches its components, every reference resolves, and the values spec 6 names are the ones
-// in the files.
+// design/tokens/ are W3C design tokens (DTCG 2025.10), and the values spec 6 names are the ones in the files.
+// 47 step 6 (CR9; spec C30; 47 decision 5): the design system's own checks (light and dark hold the same tokens, every
+// color's hex matches its components, every reference resolves, the card shadow has two layers) moved to its own
+// repository (scripts/token-check.mjs), which runs them on every pull request and tag; design-pin.sh refresh runs them
+// again before a version is pinned here. This test keeps what only ATS can check: spec 6's values.
 class TokenFilesTest {
     private class Token(
         val type: String?,
@@ -100,52 +99,6 @@ class TokenFilesTest {
         val value = token.value.jsonObject
         assertEquals("$name is in px", "px", value.getValue("unit").jsonPrimitive.content)
         return value.getValue("value").jsonPrimitive.int
-    }
-
-    @Test
-    fun lightAndDark_holdTheSameTokens_ofTheSameTypes() {
-        assertEquals(light.keys, dark.keys)
-        for (name in light.keys) assertEquals(name, light.getValue(name).type, dark.getValue(name).type)
-    }
-
-    @Test
-    fun everyColor_isADtcgSrgbObject_whoseHexMatchesItsComponents() {
-        for (tokens in listOf(light, dark)) {
-            for ((name, token) in tokens) {
-                if (token.type != "color" || token.value is JsonPrimitive) continue
-                val color = token.value.jsonObject
-                assertEquals("$name colorSpace", "srgb", color.getValue("colorSpace").jsonPrimitive.content)
-                val components = color.getValue("components").jsonArray.map { it.jsonPrimitive.double }
-                assertEquals("$name has 3 components", 3, components.size)
-                components.forEach { assertTrue("$name component $it in 0..1", it in 0.0..1.0) }
-                val hex = color.getValue("hex").jsonPrimitive.content
-                assertTrue("$name hex $hex has 6 digits", Regex("#[0-9A-Fa-f]{6}").matches(hex))
-                val fromComponents = components.joinToString("", "#") { "%02X".format((it * 255).roundToInt()) }
-                assertEquals("$name hex against its components", hex.uppercase(), fromComponents)
-                val alpha = (color["alpha"] as? JsonPrimitive)?.double ?: 1.0
-                assertTrue("$name alpha $alpha in 0..1", alpha in 0.0..1.0)
-            }
-        }
-    }
-
-    @Test
-    fun everyReference_resolvesToATokenOfTheSameType() {
-        for (tokens in listOf(light, dark, base)) {
-            for ((name, token) in tokens) {
-                val text = (token.value as? JsonPrimitive)?.content ?: continue
-                if (!text.startsWith("{")) continue
-                assertEquals("$name has the type of what it refers to", token.type, resolve(tokens, name).type)
-            }
-        }
-    }
-
-    @Test
-    fun theCardShadow_hasTwoLayers_inEachTheme() {
-        for (tokens in listOf(light, dark)) {
-            val shadow = tokens.getValue("shadow.card")
-            assertEquals("shadow", shadow.type)
-            assertEquals(2, (shadow.value as JsonArray).size)
-        }
     }
 
     // Spec 6, Visual design (1), Number format and color, and the icon colors of (4) (design/decisions.md D-46).
