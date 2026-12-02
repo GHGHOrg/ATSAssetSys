@@ -128,15 +128,23 @@ val runtimeGroups =
 
 // 44a step 3 (CR7, spec K9, AC-61 (e)): the design token files in design/tokens/ are the source of the theme; the unit
 // tests read them from there, and a change to them runs the tests again.
+// 47 step 2 (CR9): the font index in design/fonts/ as well, for FontFilesTest.
 class DesignTokensArgument(
     @get:Internal val dir: File,
     @get:Internal val icons: File,
+    @get:Internal val fonts: File,
 ) : CommandLineArgumentProvider {
-    override fun asArguments(): List<String> = listOf("-Datsassets.tokens=${dir.absolutePath}", "-Datsassets.icons=${icons.absolutePath}")
+    override fun asArguments(): List<String> =
+        listOf(
+            "-Datsassets.tokens=${dir.absolutePath}",
+            "-Datsassets.icons=${icons.absolutePath}",
+            "-Datsassets.fonts=${fonts.absolutePath}",
+        )
 }
 
 val designTokens: File = rootProject.file("design/tokens")
 val designIcons: File = rootProject.file("design/icons")
+val designFonts: File = rootProject.file("design/fonts")
 
 // 44a step 4 (spec K9, design/decisions.md D-22; 44a decision 6): the theme is built from the token files. This task reads
 // design/tokens/*.tokens.json (W3C design tokens, DTCG 2025.10) and writes DesignTokens.kt into the build folder before the
@@ -319,7 +327,9 @@ tasks.withType<Test>().configureEach {
     jvmArgumentProviders.add(RuntimeGroupsArgument(groupsFile))
     inputs.files(fileTree(designTokens)).withPropertyName("designTokens").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree(designIcons)).withPropertyName("designIcons").withPathSensitivity(PathSensitivity.RELATIVE)
-    jvmArgumentProviders.add(DesignTokensArgument(designTokens, designIcons))
+    inputs.files(fileTree(designFonts)).withPropertyName("designFonts").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree("src/main/res/font")).withPropertyName("fontResources").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(DesignTokensArgument(designTokens, designIcons, designFonts))
 }
 
 dependencies {

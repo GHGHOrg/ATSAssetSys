@@ -46,6 +46,7 @@ ATS's design/ after the move = exactly the pinned set (README.md, decisions.md, 
 - .github/scripts/design-pin-test.sh: new. In a scratch folder with a made-up tagged repository: check passes on a fresh copy and fails on a changed, a missing and an extra file.
 - .github/workflows/ci.yml: one step running the test and `check`, beside the copy check (section 3 of CLAUDE.md).
 - app/src/test/…/ui/theme/FontFilesTest.kt: new.
+- app/build.gradle.kts (departure 1, step 2): the unit tests get design/fonts/ as `atsassets.fonts`, beside the tokens and icons, and design/fonts/ and res/font/ are the test task's inputs, so a changed font runs the tests again.
 - app/src/test/…/ui/theme/TokenFilesTest.kt: the four system checks removed (decision 5); the two spec 6 checks stay.
 - CLAUDE.md: section 3 (the pin commands), section 5 (design/ is a pinned copy; the new repository), section 6 (the token-files pitfall names the new repository and the pin), and its copy regenerated.
 - plan.md: section 2, rows 47 in sections 4 and 11, the change log.
@@ -88,3 +89,6 @@ None.
 
 ## 13. Status and notes
 Approved 2026-12-02 (your A). On iter-47-design-system-repo, branched from intent-cr-09-design-system-repo after the intent (305b783) and Design (0df976e) commits.
+- Step 1 committed (362a101): spotlessCheck, build, tests, lint green (1,637 tests, 1 skipped; lint 7 findings, as listed in CLAUDE.md).
+- You asked (2026-12-02) to go on through the steps until a commit is needed, with one commit per step; each green step's tree is held through a scratch index (CLAUDE.md pitfall) and committed in order after your yes.
+- Step 2 built: FontFilesTest (5 tests: the index's eight files; each res/font/ file's git blob equal to fonts.json's `gitBlob`; res/font/ holds only those; the OFL notice; the blob helper against git's empty-file id). Before the run, `git hash-object` of each res/font/ file equalled its `gitBlob` (8 of 8). Departure 1: app/build.gradle.kts passes design/fonts/ (section 6). Full run green (1,642 tests, 1 skipped; lint 7 findings).
