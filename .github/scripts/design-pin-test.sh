@@ -36,6 +36,8 @@ printf 'readme\n' > "$up/README.md"
 printf 'decisions\n' > "$up/decisions.md"
 printf '{"a": 1}\n' > "$up/tokens/base.tokens.json"
 printf '<svg/>\n' > "$up/icons/x.svg"
+printf '<svg>spaced</svg>\n' > "$up/icons/a b.svg"
+printf '<svg>accent</svg>\n' > "$up/icons/é.svg"
 printf '\000\001\002font' > "$up/fonts/f.ttf"
 printf 'import { test } from "node:test";\ntest("ok", () => {});\n' > "$up/scripts/ok.test.mjs"
 printf 'not pinned\n' > "$up/CLAUDE.md"
@@ -51,9 +53,20 @@ export DESIGN_REPO_URL="file://$up"
 app="$work/app"
 git init -q "$app"
 
+# 47 step 8 (review, Medium 1): the made-up tags are unsigned, so refresh refuses them unless the test says otherwise.
+expect 1 "refresh refuses an unsigned tag" bash "$script" refresh v1.0.0 "$app"
+says "it says why, before running anything" "v1.0.0 is not a tag with a good signature; nothing of it was run"
+[ -e "$app/design" ] && { echo "FAILED  design/ was written for an unsigned tag"; failed=$((failed + 1)); } || { echo "ok      nothing written for an unsigned tag"; passed=$((passed + 1)); }
+export DESIGN_PIN_UNSIGNED_FOR_TEST=1
+
 expect 0 "refresh v1.0.0" bash "$script" refresh v1.0.0 "$app"
 expect 0 "check passes on a fresh copy" bash "$script" check "$app"
-says "check counts the pinned files" "design/ equals v1.0.0 (5 files)"
+says "check counts the pinned files" "design/ equals v1.0.0 (7 files)"
+printf '<svg>edited</svg>\n' > "$app/design/icons/a b.svg"
+expect 1 "check fails on a changed file whose name has a space" bash "$script" check "$app"
+says "it names that file whole" "design/icons/a b.svg differs from v1.0.0"
+printf '<svg>spaced</svg>\n' > "$app/design/icons/a b.svg"
+expect 0 "check passes on non-ASCII and spaced names once restored" bash "$script" check "$app"
 expect 0 "PIN.json names the tag's tree" grep -q '"tree": "[0-9a-f]\{40\}"' "$app/design/PIN.json"
 expect 0 "PIN.json has no commit for a tag on a tree" grep -q '"commit": ""' "$app/design/PIN.json"
 [ -f "$app/design/CLAUDE.md" ] && { echo "FAILED  CLAUDE.md is not pinned"; failed=$((failed + 1)); } || { echo "ok      CLAUDE.md and scripts/ are not pinned"; passed=$((passed + 1)); }

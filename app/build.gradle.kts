@@ -127,7 +127,8 @@ val runtimeGroups =
     }
 
 // 44a step 3 (CR7, spec K9, AC-61 (e)): the design token files in design/tokens/ are the source of the theme; the unit
-// tests read them from there, and a change to them runs the tests again.
+// tests read them from there, and a change to them runs the tests again. Since 47 (CR9, spec C30) design/ is the pinned,
+// read-only copy of GHGHOrg/corporate-design-system (design/PIN.json); a change starts there.
 // 47 step 2 (CR9): the font index in design/fonts/ as well, for FontFilesTest.
 class DesignTokensArgument(
     @get:Internal val dir: File,
@@ -266,7 +267,11 @@ object TokenFile {
             }
         return buildString {
             appendLine("// Generated from design/tokens/ by app/build.gradle.kts (DesignTokensKotlin; 44a step 4). Do not edit:")
-            appendLine("// change the token files (spec K9, design/decisions.md D-22).")
+            // 47 step 8: one line, so the generated file keeps its line count (and the debug dex its line numbers).
+            appendLine(
+                "// change the token files in GHGHOrg/corporate-design-system and raise the pin in design/PIN.json " +
+                    "(spec K9, C30; design/decisions.md D-22, D-48); design/ itself is never edited.",
+            )
             appendLine("package app.ghghorg.atsassets.ui.theme")
             appendLine()
             appendLine("import androidx.compose.ui.graphics.Color")

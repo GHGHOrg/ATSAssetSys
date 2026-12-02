@@ -6,6 +6,9 @@
 #   bash .github/scripts/design-pin.sh check [ROOT]         exit 0 when design/ equals the pinned tag, file for file
 #                                                           (changed, missing or extra files fail), 1 when not
 # ROOT defaults to the repository's top folder. DESIGN_REPO_URL replaces the repository's address (the test uses it).
+# 47 step 8 (review, Medium 1): refresh runs code from the tag, so it first verifies the tag's signature (git verify-tag,
+# with your keyring) and refuses an unsigned or badly signed tag. Only design-pin-test.sh sets
+# DESIGN_PIN_UNSIGNED_FOR_TEST=1, for its made-up tags on trees; check runs no fetched code and needs no key.
 # Files are compared as git blobs (git hash-object in ROOT), so CRLF in a Windows working copy does not matter. The
 # tag's tree is pinned, so a tag moved to other content fails the check.
 set -euo pipefail
@@ -44,6 +47,13 @@ case "$mode" in
     root="${3:-$(git rev-parse --show-toplevel)}"
     design="$root/design"
     fetch_tag "$tag"
+    if [ "${DESIGN_PIN_UNSIGNED_FOR_TEST:-}" != "1" ]; then
+      if ! git -C "$scratch" verify-tag "refs/tags/$tag" > "$scratch/.verify.txt" 2>&1; then
+        cat "$scratch/.verify.txt" >&2
+        echo "design-pin: $tag is not a tag with a good signature; nothing of it was run, design/ is unchanged." >&2
+        exit 1
+      fi
+    fi
     git -C "$scratch" read-tree "$tree"
     git -C "$scratch" checkout-index -a -f
     if [ ! -d "$scratch/scripts" ]; then
@@ -78,28 +88,30 @@ case "$mode" in
       echo "design-pin: $tag is now tree $tree, but PIN.json pins $pinned_tree." >&2
       exit 1
     fi
-    expected="$scratch/.expected"
-    actual="$scratch/.actual"
-    git -C "$scratch" ls-tree -r "$tree" -- "${pinned[@]}" | awk -F'\t' '{split($1, a, " "); print a[3] " " $2}' | sort -k2 > "$expected"
-    (cd "$design" && find . -type f ! -path ./PIN.json | sed 's|^\./||' | sort) | while IFS= read -r file; do
-      echo "$(git -C "$root" hash-object -- "design/$file") $file"
-    done | sort -k2 > "$actual"
+    # 47 step 8 (review, Low 3): names are read NUL-separated, so a space or a non-ASCII letter never splits or quotes one.
+    declare -A expected=() actual=()
+    while IFS= read -r -d '' entry; do
+      meta="${entry%%$'\t'*}"
+      blob="${meta##* }"
+      expected["${entry#*$'\t'}"]="$blob"
+    done < <(git -C "$scratch" ls-tree -r -z "$tree" -- "${pinned[@]}")
+    while IFS= read -r -d '' file; do
+      file="${file#./}"
+      actual["$file"]="$(git -C "$root" hash-object -- "design/$file")"
+    done < <(cd "$design" && find . -type f ! -path ./PIN.json -print0)
     problems=0
-    while read -r blob file; do
-      have="$(awk -v f="$file" '$2 == f {print $1}' "$actual")"
-      if [ -z "$have" ]; then echo "design-pin: design/$file is missing." >&2; problems=$((problems + 1))
-      elif [ "$have" != "$blob" ]; then echo "design-pin: design/$file differs from $tag." >&2; problems=$((problems + 1)); fi
-    done < "$expected"
-    while read -r _ file; do
-      if ! awk -v f="$file" '$2 == f {found = 1} END {exit !found}' "$expected"; then
-        echo "design-pin: design/$file is not in $tag." >&2; problems=$((problems + 1))
-      fi
-    done < "$actual"
+    for file in "${!expected[@]}"; do
+      if [ -z "${actual[$file]+set}" ]; then echo "design-pin: design/$file is missing." >&2; problems=$((problems + 1))
+      elif [ "${actual[$file]}" != "${expected[$file]}" ]; then echo "design-pin: design/$file differs from $tag." >&2; problems=$((problems + 1)); fi
+    done
+    for file in "${!actual[@]}"; do
+      if [ -z "${expected[$file]+set}" ]; then echo "design-pin: design/$file is not in $tag." >&2; problems=$((problems + 1)); fi
+    done
     if [ "$problems" -gt 0 ]; then
       echo "design-pin: design/ differs from $tag in $problems file(s). Never edit design/; change the design system and raise the pin." >&2
       exit 1
     fi
-    echo "design-pin: design/ equals $tag ($(wc -l < "$expected") files)."
+    echo "design-pin: design/ equals $tag (${#expected[@]} files)."
     ;;
   *)
     usage
