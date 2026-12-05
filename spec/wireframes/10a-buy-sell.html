@@ -49,14 +49,15 @@ p,li{font-size:15px}
 <body>
 <main>
 <h1>Wireframe 10a: Buy and Sell entry (entry flows, part A)</h1>
-<p class="note">Status: approved; CR6 changes (markers 10 and 12) approved 2026-11-26: each lot's gain/loss carries its percentage over the lot's cost, +$600.00 ÷ $1,000.00 = +60.00% and +$100.00 ÷ $1,500.00 = +6.67% (4.8, AC-14). Companion to spec.md section 6 (entry flows) and rules 4.3 and 4.4. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Figures are Example A at an AAPL price of $160 (Portfolio P). The bottom bar is shown because it is always visible (section 6); the highlighted tab is the one the flow was opened from (here Overall). Part A covers buy, sell, the lot picker, both review screens, blocked-save messages and the cases with nothing to enter. Split, cash entry and reversals are parts B and C.</p>
+<p class="note">Status: approved; CR6 changes (markers 10 and 12) approved 2026-11-26: each lot's gain/loss carries its percentage over the lot's cost, +$600.00 ÷ $1,000.00 = +60.00% and +$100.00 ÷ $1,500.00 = +6.67% (4.8, AC-14). CR10 changes approved 2026-12-06: the quote line (markers 2, 6 and 19 to 22, frames A, B, C, E and H), with AAPL's quote at $160.00, a previous close of $158.00 (+$2.00, +1.27%), a high of $161.20 and a low of $157.90 (section 7, Quote on entry; AC-74). Companion to spec.md section 6 (entry flows) and rules 4.3 and 4.4. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Figures are Example A at an AAPL price of $160 (Portfolio P). The bottom bar is shown because it is always visible (section 6); the highlighted tab is the one the flow was opened from (here Overall). Part A covers buy, sell, the lot picker, both review screens, blocked-save messages and the cases with nothing to enter. Split, cash entry and reversals are parts B and C.</p>
 <div class="pair">
 <div>
 <p class="cap">Frame A: Buy entry</p>
 <div class="ph">
 <p class="title">&lt; Buy</p>
 <div class="bx"><span class="n">1</span><p class="lb">Portfolio</p><div class="fld">Portfolio P &nbsp;v</div></div>
-<div class="bx"><span class="n">2</span><p class="lb">Ticker</p><div class="fld">AAPL</div></div>
+<div class="bx"><span class="n">2</span><p class="lb">Ticker</p><div class="fld">AAPL</div>
+<div style="margin-top:4px;position:relative"><span class="n" style="top:0;right:0">19</span><p class="a">Market $160.00 <span class="good">+$2.00 (+1.27%)</span></p><p class="lb">High $161.20, low $157.90, as of 14:32 ET</p></div></div>
 <div class="bx"><span class="n">3</span><p class="lb">Date</p><div class="fld">2026-02-01</div>
 <p class="lb" style="margin-top:4px">Enter date in US market time (New York)</p></div>
 <div class="bx"><span class="n">4</span>
@@ -77,6 +78,8 @@ p,li{font-size:15px}
 <p class="row"><span>Quantity</span><span>10</span></p>
 <p class="row"><span>Total amount</span><span>$1,500.00</span></p>
 <p class="row"><span>Price per share</span><span>$150.00</span></p>
+<div style="position:relative"><span class="n" style="top:0;right:-6px">20</span><p class="row"><span>Market</span><span>$160.00 <span class="good">+$2.00 (+1.27%)</span></span></p>
+<p class="lb r">High $161.20, low $157.90, as of 14:33 ET</p></div>
 <p class="row tot"><span>Cash effect</span><span>&minus;$1,500.00</span></p></div>
 <p class="lb">Nothing is saved until you confirm.</p>
 <div><span class="btn pri">Confirm and save</span> <span class="btn">Back to edit</span></div>
@@ -89,6 +92,7 @@ p,li{font-size:15px}
 <p class="title">&lt; Sell</p>
 <div class="bx"><span class="n">8</span>
 <div style="display:flex;gap:8px"><div style="flex:1"><p class="lb">Portfolio</p><div class="fld">Portfolio P &nbsp;v</div></div><div style="flex:1"><p class="lb">Ticker (held)</p><div class="fld">AAPL &nbsp;v</div></div></div>
+<p class="a" style="margin-top:4px">Market $160.00 <span class="good">+$2.00 (+1.27%)</span></p><p class="lb">High $161.20, low $157.90, as of 14:32 ET</p>
 <p class="lb" style="margin-top:6px">Date</p><div class="fld">2026-03-01</div>
 <p class="lb" style="margin-top:4px">Enter date in US market time (New York)</p>
 <div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1"><p class="lb">Quantity</p><div class="fld">12</div></div><div style="flex:1"><p class="lb">Total amount, zero allowed</p><div class="fld">$2,100.00</div></div></div>
@@ -125,6 +129,8 @@ p,li{font-size:15px}
 <p class="row"><span>Quantity</span><span>12</span></p>
 <p class="row"><span>Total amount</span><span>$2,100.00</span></p>
 <p class="row"><span>Price per share</span><span>$175.00</span></p>
+<p class="row"><span>Market</span><span>$160.00 <span class="good">+$2.00 (+1.27%)</span></span></p>
+<p class="lb r">High $161.20, low $157.90, as of 14:33 ET</p>
 <p class="lb" style="margin-top:4px">Lots used</p>
 <p class="row"><span>2026-01-02 ET, 10 shares</span><span>cost $1,000.00</span></p>
 <p class="row"><span>2026-02-01 ET, 2 shares</span><span>cost $300.00</span></p>
@@ -157,15 +163,28 @@ p,li{font-size:15px}
 <div class="bx"><p class="row" style="font-weight:500"><span>Create a portfolio first</span></p><span class="btn">Create a portfolio</span></div>
 <div class="bx"><p class="row" style="font-weight:500"><span>Nothing to sell yet</span></p></div>
 </div></div>
+<div>
+<p class="cap">Frame H: the quote line's other states (CR10)</p>
+<div class="ph">
+<div class="bx"><span class="n">21</span><p class="lb">Ticker</p><div class="fld">AAPL</div>
+<p class="a" style="margin-top:4px">Market $160.00 <span class="good">+$2.00 (+1.27%)</span>, stale</p><p class="lb">High $161.20, low $157.90, as of 2026-12-04 14:32 ET</p>
+<p class="lb">Prices could not be updated.</p></div>
+<div class="bx"><p class="lb">Ticker</p><div class="fld">AAPL</div>
+<p class="a" style="margin-top:4px">Market $160.00 <span class="good">+$2.00 (+1.27%)</span></p><p class="lb">High $161.20, low $157.90, as of 2026-12-04 16:00 ET</p></div>
+<div class="bx"><p class="lb">Ticker</p><div class="fld">OLDCO</div>
+<p class="a" style="margin-top:4px">Market: no price</p></div>
+<div class="bx"><span class="n">22</span><p class="lb">Ticker</p><div class="fld">ZZZZ</div>
+<p class="msg" style="margin-top:4px">ZZZZ is not on a US national securities exchange.</p></div>
+</div></div>
 </div>
 <h2>Markers</h2>
 <ol>
 <li>Portfolio: a dropdown of the portfolios in creation order. It opens on the portfolio you came from (a portfolio's screen or a holding), otherwise on the first one. Design addition, to confirm.</li>
-<li>Ticker: typed on a buy and in capitals. On Holding detail it is already filled in (navigation outline). The check of 4.3 runs when Review is tapped (marker 6).</li>
+<li>Ticker: typed on a buy and in capitals. On Holding detail it is already filled in (navigation outline). CR10: the check of 4.3 runs when you leave the ticker field (another field, or the keyboard's Next or Done), or at once when the screen opens with the ticker filled in; a half-typed ticker is never sent. A ticker that passes gets its quote (marker 19); a refused one shows the refusal under the field and no quote (marker 22).</li>
 <li>Date: defaults to today in New York, with the date note of section 6 beside the input (4.1, C13). A buy or sell may be backdated or future-dated.</li>
 <li>Quantity (up to 8 decimals) and total amount (up to 2 decimals), fees included, as in 4.3. A quantity must be more than 0, and so must a buy total. A ninth quantity decimal or a third amount decimal is refused with a line under the field (frame F).</li>
 <li>Price per share is derived (total divided by quantity) and shown as the field changes, in the number format of section 6. It is not typed.</li>
-<li>Review runs every check and shows the review screen only if the save would pass: the field rules, the ticker check of 4.3 (buys only; needs internet unless the ticker was verified before), the cash and share rules of 4.1, and for a sell the lot rules of 4.4. If one fails, the entry screen stays open with what you typed and a message names the rule, the date and the amount where it has them (section 6, error states). Confirm runs the checks again before saving. Design addition: when the checks run.</li>
+<li>Review runs every check and shows the review screen only if the save would pass: the field rules, the ticker check of 4.3 (buys only; needs internet unless the ticker was verified before; CR10: the result from leaving the ticker field is reused while the ticker is unchanged), the cash and share rules of 4.1, and for a sell the lot rules of 4.4. If one fails, the entry screen stays open with what you typed and a message names the rule, the date and the amount where it has them (section 6, error states). Confirm runs the checks again before saving. Design addition: when the checks run.</li>
 <li>Buy review: the entered values, the derived price per share and the cash effect with its sign and no color. Confirm and save is the only way to save (AC-30); Back to edit returns with the values kept. No lot, no gain: a buy has none.</li>
 <li>Sell entry is one scrolling screen: the fields, then the lot list, then Review (4.4). The ticker is picked from the tickers held in the chosen portfolio, not typed. Design addition, to confirm. Total amount may be 0 (a total loss, 4.4).</li>
 <li>Sell all picks every lot that passes the lot rules, each at its remaining quantity to 8 places, and fills the sell quantity with the sum of those picks (4.4, 4.10).</li>
@@ -178,6 +197,10 @@ p,li{font-size:15px}
 <li>Blocked saves, wording placeholder (D9). Each message names the rule and, where the rule has them, the failing date and amount (4.1, 4.3, 4.4). Messages are plain text with a leading "Not saved", so meaning never rests on color. A message is read by TalkBack when it appears.</li>
 <li>The Buy/Sell button on Overall, Portfolios and Cash opens this short menu (navigation outline). Holding detail starts Buy and Sell directly with the ticker filled in.</li>
 <li>Cases with nothing to enter (section 6, 4.2). Before the opening balance exists, Buy says "Set the opening balance first" with a button that opens it. With cash but no portfolio, Buy says "Create a portfolio first" with a button, and after the portfolio is created the app returns to the Buy entry. Sell says "Nothing to sell yet", with no button, when nothing is held.</li>
+<li>CR10, the quote line, under the ticker field on the buy and the sell screen (on the sell screen, above the lot list), scrolling with the form; no fixed part. It shows the latest price, its change against the previous close in dollars and percent (2 decimals), the day's high and low, and the quote's time with "ET" (section 7, Quote on entry). The change is green with a plus sign or red with a minus sign, none for zero (section 6, Number format and color). It is fetched once when the ticker is filled in (marker 2; on a sell, when the ticker is picked), and a swipe down at the top of the screen fetches it again for this ticker only. The fetched quote becomes the ticker's latest price everywhere (section 7). With no ticker yet, there is no line and a swipe does nothing. TalkBack reads the line in full; its wording is D9.</li>
+<li>CR10, review: the quote sits under "Price per share", so the two prices are side by side. The review fetches the quote again as it opens, and a swipe down fetches it again. Nothing compares the two prices, and nothing is flagged or blocked (4.3: no check against market price).</li>
+<li>CR10, when the quote can't be fetched (offline, no key, a source failure, too many calls): the line shows the stored price and its high and low, marked stale with their time, and the screen's quiet refresh-failed line (section 6, error states (2)). Outside market hours the time carries the quote's own date when it isn't today in New York ("as of 2026-12-04 16:00 ET"); there is no "market closed" label. A ticker never priced shows "no price" (OLDCO here). Entry and save work as before.</li>
+<li>CR10: a ticker refused by the check of 4.3 shows the reason under the field at once, with no quote line. The same message would come at Review (frame F).</li>
 </ol>
 <p class="note">Touch targets are at least 48 dp and text follows the font size setting; the sketches are not to scale. Sell is meant to take under 30 seconds with lots ready to tap (AC-03). Reverse and re-enter, which reopens these screens prefilled, is part C.</p>
 </main>

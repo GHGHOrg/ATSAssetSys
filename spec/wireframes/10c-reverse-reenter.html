@@ -51,7 +51,7 @@ p,li{font-size:15px}
 <body>
 <main>
 <h1>Wireframe 10c: Reverse and re-enter (entry flows, part C)</h1>
-<p class="note">Status: approved. Companion to spec.md section 6 (entry flows), rule 4.6 and Examples G, A and D, and the sample backup file. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Reverse and re-enter starts from the detail screens of wireframe 10b (frames G and H). It reuses the entry screens of 10a and 10b, then shows one combined review, and saves the reversal and the new entry together or not at all. The bottom bar is always visible (section 6); the highlighted tab is where the flow was opened from.</p>
+<p class="note">Status: approved. CR10 changes approved 2026-12-06: the quote line on the prefilled buy and sell screens and in part 2 of their combined reviews (marker 13, frames A to D; wireframe 10a markers 19 to 22). Companion to spec.md section 6 (entry flows), rule 4.6 and Examples G, A and D, and the sample backup file. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Reverse and re-enter starts from the detail screens of wireframe 10b (frames G and H). It reuses the entry screens of 10a and 10b, then shows one combined review, and saves the reversal and the new entry together or not at all. The bottom bar is always visible (section 6); the highlighted tab is where the flow was opened from.</p>
 <div class="pair">
 <div>
 <p class="cap">Frame A: the entry screen, prefilled (a buy, Example G)</p>
@@ -60,6 +60,7 @@ p,li{font-size:15px}
 <div class="ban"><span class="n">1</span>Replacing the buy of 2026-01-02 ET: 10 AAPL, $1,000.00. Nothing changes until you confirm.</div>
 <div class="bx"><span class="n">3</span>
 <div style="display:flex;gap:8px"><div style="flex:1"><p class="lb">Portfolio</p><div class="fld">Portfolio P &nbsp;v</div></div><div style="flex:1"><p class="lb">Ticker</p><div class="fld">AAPL</div></div></div>
+<div style="margin-top:4px;position:relative"><span class="n" style="top:0;right:0">13</span><p class="a">Market $160.00 <span class="good">+$2.00 (+1.27%)</span></p><p class="lb">High $161.20, low $157.90, as of 14:32 ET</p></div>
 <p class="lb" style="margin-top:6px">Date</p><div class="fld">2026-01-02</div>
 <p class="lb" style="margin-top:4px">Enter date in US market time (New York)</p>
 <div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1"><p class="lb">Quantity</p><div class="fld">100</div><p class="lb" style="position:relative"><span class="n" style="top:0;right:0">2</span>Original: 10</p></div><div style="flex:1"><p class="lb">Total amount, fees included</p><div class="fld">$1,000.00</div></div></div>
@@ -82,6 +83,8 @@ p,li{font-size:15px}
 <p class="row"><span>Quantity</span><span>100</span></p>
 <p class="row"><span>Total amount</span><span>$1,000.00</span></p>
 <p class="row"><span>Price per share</span><span>$10.00</span></p>
+<p class="row"><span>Market</span><span>$160.00 <span class="good">+$2.00 (+1.27%)</span></span></p>
+<p class="lb r">High $161.20, low $157.90, as of 14:33 ET</p>
 <p class="row tot"><span>Cash effect</span><span>&minus;$1,000.00</span></p></div>
 <div class="bx"><span class="n">7</span><p class="row tot" style="border:none;margin:0;padding:0"><span>Combined cash effect</span><span>$0.00</span></p></div>
 <p class="lb">Both are saved together, or neither is.</p>
@@ -94,6 +97,7 @@ p,li{font-size:15px}
 <div class="ban">Replacing the sell of 2026-03-01 ET: 12 AAPL, $2,100.00. Nothing changes until you confirm.</div>
 <div class="bx">
 <div style="display:flex;gap:8px"><div style="flex:1"><p class="lb">Portfolio</p><div class="fld">Portfolio P &nbsp;v</div></div><div style="flex:1"><p class="lb">Ticker</p><div class="fld">AAPL &nbsp;v</div></div></div>
+<p class="a" style="margin-top:4px">Market $160.00 <span class="good">+$2.00 (+1.27%)</span></p><p class="lb">High $161.20, low $157.90, as of 14:32 ET</p>
 <p class="lb" style="margin-top:6px">Date</p><div class="fld">2026-03-01</div>
 <div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1"><p class="lb">Quantity</p><div class="fld">12</div></div><div style="flex:1"><p class="lb">Total amount</p><div class="fld">$2,200.00</div><p class="lb">Original: $2,100.00</p></div></div></div>
 <div class="bx"><span class="n">9</span>
@@ -115,6 +119,8 @@ p,li{font-size:15px}
 <div class="bx"><span class="n">10</span><p class="hd" style="font-size:13px;font-weight:500;margin:0 0 4px">2. Enter the replacement</p>
 <p class="row"><span>Sell AAPL, Portfolio P</span><span>2026-03-01 ET</span></p>
 <p class="row"><span>Quantity, total</span><span>12, $2,200.00</span></p>
+<p class="row"><span>Market</span><span>$160.00 <span class="good">+$2.00 (+1.27%)</span></span></p>
+<p class="lb r">High $161.20, low $157.90, as of 14:33 ET</p>
 <p class="row"><span>Lots used</span><span>10 + 2 shares</span></p>
 <p class="row"><span>Cost of lots used</span><span>$1,300.00</span></p>
 <p class="row"><span>Realized gain/loss</span><span class="good">+$900.00</span></p>
@@ -163,6 +169,7 @@ p,li{font-size:15px}
 <li>Sell review: part 1 shows the lots put back and the realized gain removed; part 2 shows lots used, cost of lots used, the new realized gain and the cash effect. For Example G (sell, total $2,200): cost $1,300.00, realized +$900.00 (it was +$800.00), combined cash effect +$100.00.</li>
 <li>Cash entry: part 1 is an Adjustment of the opposite amount with the pre-filled note naming the original by type and date (4.6, see 10b marker 19); part 2 is the corrected entry. A split works the same way: part 1 applies the inverse ratio, part 2 is the new split with its shares before and after.</li>
 <li>Blocked pairs, placeholder wording (D9). The pair is checked as a unit: nothing is saved if either part is blocked, and the message says "Nothing was changed" and names the part and the rule, with the date and amount where it has them (4.1, Example G). A block that comes from the original itself still applies, for example a buy whose shares were sold (Example D). Frame F shows two messages for a buy whose shares were sold: the first while the sell is not yet reversed, the second once it is, naming the earliest reversal date that works (the same rule as 10b, frame J, marker 20; 4.6). Plain text with a leading "Not saved", so meaning never rests on color.</li>
+<li>CR10: the prefilled buy and sell screens show the quote line under the ticker, fetched at once because the ticker is already filled in, and part 2 of the combined review shows it beside the new entry's price per share, fetched again as the review opens. A swipe down fetches it again for this ticker only. Everything else is as in wireframe 10a, markers 19 to 22. Cash and split entries have no quote line.</li>
 </ol>
 <p class="note">Not offered on the opening balance, on a reversal, on an entry that already has a reversal, or on a trade cash line (4.6, wireframe 10b marker 14). It saves typing, not rules: a mistake buried under later dependent transactions is still blocked until those are reversed. Touch targets are at least 48 dp and text follows the font size setting; the sketches are not to scale.</p>
 </main>

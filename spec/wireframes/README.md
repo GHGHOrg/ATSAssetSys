@@ -17,9 +17,9 @@ and a wireframe differ in look.
 | 7 | 07-cash.html | Cash account (view 7) | Approved; CR7 change (disabled state) approved 2026-11-27 |
 | 8 | 08-transaction-history.html | Transaction history (view 8) | Approved |
 | 9 | 09-hidden-holdings.html | Hidden holdings (view 9) | Approved |
-| 10a | 10a-buy-sell.html | Buy and Sell entry, review screens, lot picker, blocked-save messages | Approved; CR6 changes approved 2026-11-26 |
+| 10a | 10a-buy-sell.html | Buy and Sell entry, review screens, lot picker, blocked-save messages | Approved; CR6 changes approved 2026-11-26; CR10 changes (the quote line) approved 2026-12-06 |
 | 10b | 10b-split-cash-reversal.html | Cash entry (opening balance first), Split entry, transaction and cash entry detail with Reverse, reversal screen | Approved |
-| 10c | 10c-reverse-reenter.html | Reverse and re-enter (prefilled entry, combined review, blocked pairs) | Approved |
+| 10c | 10c-reverse-reenter.html | Reverse and re-enter (prefilled entry, combined review, blocked pairs) | Approved; CR10 changes (the quote line) approved 2026-12-06 |
 | 10d | 10d-portfolio-dialogs.html | Portfolio create, rename, delete (summary, typed confirmation, blocked message) | Approved; CR7 change (disabled state) approved 2026-11-27 |
 | 10e | 10e-backup-restore.html | Backup export, restore wizard (pick file, checking, error report with Copy report, summary, typed confirmation, result) | Approved; CR7 change (disabled state) approved 2026-11-27 |
 | 10f | 10f-more-settings.html | More tab, Settings (auto-lock, price source, tab order, lists, screenshot window), sector and geography Edit picker | Approved |
