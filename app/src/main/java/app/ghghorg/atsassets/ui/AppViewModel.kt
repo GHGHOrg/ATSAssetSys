@@ -691,6 +691,10 @@ data class AppState(
     // 16a: a price refresh runs (the "updating" indicator), and the last one failed (the quiet refresh-failed line).
     val refreshing: Boolean = false,
     val refreshFailed: Boolean = false,
+    // CR10 (48): the quote on the buy and sell screens and their reviews, and a ticker not held yet's fresh quote, kept
+    // only when its buy is saved (spec 7, Quote on entry).
+    val entryQuote: EntryQuote? = null,
+    val pendingQuote: PendingQuote? = null,
     // 30: whether a price source key is saved, and its last 4 characters: never the key itself (decision 4), which only
     // the store and the source hold. The key entry over Settings, null while it is closed.
     val priceKeySet: Boolean = false,
@@ -2606,6 +2610,8 @@ class AppViewModel(
                 replaceReversalDate = date,
                 replaceDateEditing = false,
                 replaceRefusals = ReplaceRefusals(),
+                entryQuote = null,
+                pendingQuote = null,
             ).withPair(null)
         mutableState.value =
             when (original.type) {
@@ -2663,6 +2669,13 @@ class AppViewModel(
 
                 else -> return
             }
+        // CR10 (48): the prefilled buy or sell is quoted at once, as a normal one (wireframe 10c marker 13); a buy's ticker
+        // is checked first (4.3), which a verified one passes with no call.
+        when (original.type) {
+            TransactionType.BUY -> checkThenQuote(original.ticker)
+            TransactionType.SELL -> fetchQuote(original.ticker)
+            else -> Unit
+        }
     }
 
     /**
@@ -2783,7 +2796,11 @@ class AppViewModel(
                     is ReplacePair.Split -> target.saveSplitPair(pair.created.reversal, pair.created.replacement)
                     is ReplacePair.Cash -> target.saveCashEntries(listOf(pair.created.reversal, pair.created.replacement))
                 }
-                mutableState.update { valued(saved(it, pair).copy(hidden = it.hidden - unhide.toSet(), saving = false).leftReplace()) }
+                mutableState.update {
+                    valued(saved(it, pair).copy(hidden = it.hidden - unhide.toSet(), saving = false, entryQuote = null).leftReplace())
+                }
+                // CR10 (48; spec 7): a replacing buy of a ticker not held before keeps its quote now that it is saved.
+                (pair as? ReplacePair.Trade)?.created?.replacement?.let { keepPendingQuote(it.ticker) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: UnreadableDataException) {
@@ -4353,31 +4370,36 @@ class AppViewModel(
     private fun openSell(
         portfolioId: String?,
         ticker: String? = null,
-    ) = mutableState.update { current ->
-        val form = current.sellForm
-        val kept = form.portfolioId?.takeIf { id -> current.portfolios.any { it.id == id } }
-        val chosen = portfolioId ?: kept ?: current.portfolios.firstOrNull()?.id
-        val held = chosen?.let { current.heldTickers(it) }.orEmpty()
-        val keptTicker = form.ticker?.takeIf { chosen == form.portfolioId && it in held }
-        val chosenTicker = ticker ?: keptTicker ?: held.firstOrNull()
-        val samePlace = chosen == form.portfolioId && chosenTicker == form.ticker
-        val date = form.dateText.ifEmpty { marketDate.today().toString().replace("-", "") }
-        current.copy(
-            screen = Screen.SELL,
-            buySellMenuOpen = false,
-            buyNotice = null,
-            sellForm =
-            form.copy(
-                portfolioId = chosen,
-                ticker = chosenTicker,
-                dateText = date,
-                picks = if (samePlace) form.picks else emptyMap(),
-            ),
-            sellRefusals = SellRefusals(),
-            sellPicksDropped = false,
-            sellFromHolding = ticker != null,
-            sellReview = null,
-        )
+    ) {
+        mutableState.update { current ->
+            val form = current.sellForm
+            val kept = form.portfolioId?.takeIf { id -> current.portfolios.any { it.id == id } }
+            val chosen = portfolioId ?: kept ?: current.portfolios.firstOrNull()?.id
+            val held = chosen?.let { current.heldTickers(it) }.orEmpty()
+            val keptTicker = form.ticker?.takeIf { chosen == form.portfolioId && it in held }
+            val chosenTicker = ticker ?: keptTicker ?: held.firstOrNull()
+            val samePlace = chosen == form.portfolioId && chosenTicker == form.ticker
+            val date = form.dateText.ifEmpty { marketDate.today().toString().replace("-", "") }
+            current.copy(
+                screen = Screen.SELL,
+                buySellMenuOpen = false,
+                buyNotice = null,
+                sellForm =
+                form.copy(
+                    portfolioId = chosen,
+                    ticker = chosenTicker,
+                    dateText = date,
+                    picks = if (samePlace) form.picks else emptyMap(),
+                ),
+                sellRefusals = SellRefusals(),
+                sellPicksDropped = false,
+                sellFromHolding = ticker != null,
+                sellReview = null,
+                entryQuote = null,
+            )
+        }
+        // CR10 (48): the picked ticker is filled in at once (spec 6, Buy and sell entry).
+        mutableState.value.sellForm.ticker?.let { fetchQuote(it) }
     }
 
     /** One of the portfolios only. The ticker becomes its first held one, and the picks are cleared. */
@@ -4391,6 +4413,7 @@ class AppViewModel(
                 sellPicksDropped = false,
             )
         }
+        quoteSellTicker()
     }
 
     /** One of the tickers held in the chosen portfolio only (11 decision 1). The picks are cleared. */
@@ -4403,6 +4426,14 @@ class AppViewModel(
                 sellPicksDropped = false,
             )
         }
+        quoteSellTicker()
+    }
+
+    // CR10 (48): a newly picked sell ticker is quoted at once; the same one again asks nothing more.
+    private fun quoteSellTicker() {
+        val state = mutableState.value
+        val ticker = state.sellForm.ticker ?: return
+        if (state.entryQuote?.ticker != ticker) fetchQuote(ticker)
     }
 
     /**
@@ -4498,11 +4529,13 @@ class AppViewModel(
         val current = mutableState.value
         if (current.screen != Screen.SELL) return
         if (current.replacingId != null) {
-            mutableState.update { it.copy(screen = Screen.TRANSACTION, sellRefusals = SellRefusals(), sellPicksDropped = false).leftReplace() }
+            mutableState.update {
+                it.copy(screen = Screen.TRANSACTION, sellRefusals = SellRefusals(), sellPicksDropped = false, entryQuote = null).leftReplace()
+            }
             return
         }
         mutableState.update {
-            it.copy(screen = afterSell(it), sellRefusals = SellRefusals(), sellPicksDropped = false, sellFromHolding = false)
+            it.copy(screen = afterSell(it), sellRefusals = SellRefusals(), sellPicksDropped = false, sellFromHolding = false, entryQuote = null)
         }
     }
 
@@ -4528,6 +4561,8 @@ class AppViewModel(
             return
         }
         mutableState.update { it.copy(screen = Screen.SELL_REVIEW, sellReview = probe, sellRefusals = SellRefusals()) }
+        // CR10 (48): the review fetches the quote again as it opens.
+        current.sellForm.ticker?.let { fetchQuote(it) }
     }
 
     // Review of a replacing sell: the new sell's own rules show on the entry, the reversal's in replaceRefusals.
@@ -4548,6 +4583,8 @@ class AppViewModel(
                 replaceDateEditing = DateDigits.toDate(it.replaceReversalDate) == null,
             ).withPair(review.created)
         }
+        // CR10 (48): part 2 of the combined review shows the quote, fetched again as it opens.
+        current.sellForm.ticker?.let { fetchQuote(it) }
     }
 
     // The sell's field rules, shown together (wireframe 10a).
@@ -4921,26 +4958,182 @@ class AppViewModel(
     private fun openBuy(
         portfolioId: String?,
         ticker: String? = null,
-    ) = mutableState.update { current ->
-        val form = current.buyForm
-        val kept = form.portfolioId?.takeIf { id -> current.portfolios.any { it.id == id } }
-        val chosen = portfolioId ?: kept ?: current.portfolios.firstOrNull()?.id
-        // Digits only, as the Cash filters (09 decision 10): today as YYYYMMDD, shown with its dashes.
-        val date = form.dateText.ifEmpty { marketDate.today().toString().replace("-", "") }
-        current.copy(
-            screen = Screen.BUY,
-            buySellMenuOpen = false,
-            buyNotice = null,
-            buyForm = form.copy(portfolioId = chosen, dateText = date, tickerText = ticker ?: form.tickerText),
-            buyRefusals = BuyRefusals(),
-            buyFromHolding = ticker != null,
-        )
+    ) {
+        mutableState.update { current ->
+            val form = current.buyForm
+            val kept = form.portfolioId?.takeIf { id -> current.portfolios.any { it.id == id } }
+            val chosen = portfolioId ?: kept ?: current.portfolios.firstOrNull()?.id
+            // Digits only, as the Cash filters (09 decision 10): today as YYYYMMDD, shown with its dashes.
+            val date = form.dateText.ifEmpty { marketDate.today().toString().replace("-", "") }
+            current.copy(
+                screen = Screen.BUY,
+                buySellMenuOpen = false,
+                buyNotice = null,
+                buyForm = form.copy(portfolioId = chosen, dateText = date, tickerText = ticker ?: form.tickerText),
+                buyRefusals = BuyRefusals(),
+                buyFromHolding = ticker != null,
+                entryQuote = null,
+                pendingQuote = null,
+            )
+        }
+        // CR10 (48): a ticker filled in when the screen opens (from a holding, or kept from before) is filled in at once.
+        TickerCheck.normalize(mutableState.value.buyForm.tickerText)?.let { checkThenQuote(it) }
     }
 
     /** One of the portfolios only; other ids are ignored. */
     fun onBuyPortfolioChange(id: String) {
         if (mutableState.value.portfolios.none { it.id == id }) return
         mutableState.update { it.copy(buyForm = it.buyForm.copy(portfolioId = id), buyRefusals = it.buyRefusals.copy(rule = null)) }
+    }
+
+    /**
+     * CR10 (48): the buy's ticker was left (another field, or the keyboard's Next or Done), so it is filled in (spec 6,
+     * Buy and sell entry): the ticker check of 4.3, then the quote. Leaving it again unchanged asks nothing more; a
+     * half-typed ticker is never sent, since typing alone asks nothing.
+     */
+    fun onBuyTickerDone() {
+        val current = mutableState.value
+        if (current.screen != Screen.BUY || current.checking || current.saving) return
+        val ticker = TickerCheck.normalize(current.buyForm.tickerText) ?: return
+        if (current.entryQuote?.ticker == ticker || current.buyRefusals.check != null) return
+        checkThenQuote(ticker)
+    }
+
+    /**
+     * CR10 (48): a swipe down on the buy, sell or review screen fetches this ticker's quote again, and only this one
+     * (spec 7, Quote on entry). With no ticker filled in, nothing happens. A buy's typed ticker is checked first (4.3).
+     */
+    fun onQuoteRefresh() {
+        val current = mutableState.value
+        if (current.checking || current.saving) return
+        val ticker = flowTicker(current) ?: return
+        if (current.screen == Screen.BUY) {
+            if (current.buyRefusals.check == null) checkThenQuote(ticker)
+        } else {
+            fetchQuote(ticker)
+        }
+    }
+
+    // CR10 (48): the ticker of the buy or sell flow on screen, or null with none filled in or off these screens.
+    private fun flowTicker(state: AppState): String? {
+        val buy = TickerCheck.normalize(state.buyForm.tickerText)
+        val sell = state.sellForm.ticker
+        val replaced = state.replacedTransaction?.type
+        return when {
+            state.screen == Screen.BUY || state.screen == Screen.BUY_REVIEW -> buy
+            state.screen == Screen.SELL || state.screen == Screen.SELL_REVIEW -> sell
+            state.screen == Screen.REPLACE_REVIEW && replaced == TransactionType.BUY -> buy
+            state.screen == Screen.REPLACE_REVIEW && replaced == TransactionType.SELL -> sell
+            else -> null
+        }
+    }
+
+    /**
+     * CR10 (48): the ticker check of 4.3 for a buy's ticker, then its quote. A verified ticker passes at once with no call;
+     * a refusal shows under the ticker with no quote (4.3; wireframe 10a marker 22), and a definite one is reused at Review
+     * while the ticker is unchanged. A failure to save the instrument leaves the check to Review.
+     */
+    private fun checkThenQuote(ticker: String) {
+        val current = mutableState.value
+        val target = store ?: return
+        if (current.instruments.any { it.ticker == ticker && it.verified }) {
+            fetchQuote(ticker)
+            return
+        }
+        mutableState.update { it.copy(checking = true) }
+        viewModelScope.launch {
+            try {
+                when (val result = TickerVerifier.verify(ticker, current.instruments, isOnline(), priceSource, target)) {
+                    is Verification.Verified -> {
+                        mutableState.update { state ->
+                            state.copy(
+                                instruments = state.instruments.filter { it.ticker != ticker } + result.instrument,
+                                checking = false,
+                            )
+                        }
+                        fetchQuote(ticker)
+                    }
+
+                    is Verification.Refused -> mutableState.update { state ->
+                        val same = TickerCheck.normalize(state.buyForm.tickerText) == ticker
+                        state.copy(checking = false, buyRefusals = if (same) state.buyRefusals.copy(check = result.reason) else state.buyRefusals)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: UnreadableDataException) {
+                mutableState.update { it.copy(screen = Screen.UNREADABLE, checking = false) }
+            } catch (e: Exception) {
+                mutableState.update { it.copy(checking = false) }
+            }
+        }
+    }
+
+    /**
+     * CR10 (48; spec 7, Quote on entry): one ticker's quote, as a refresh of one ticker. A held ticker's is kept at once,
+     * with its high and low; a ticker not held yet's waits for its buy ([keepPendingQuote]). If it cannot be fetched, the
+     * line shows the price last kept, stale, or none. Nothing waits for it: Review and Confirm go on while it runs.
+     */
+    private fun fetchQuote(ticker: String) {
+        val current = mutableState.value
+        val opened = store ?: return
+        if (current.entryQuote?.let { it.ticker == ticker && it.fetching } == true) return
+        val held = ticker in PriceRefresh.tickers(current.transactions, current.hidden)
+        mutableState.update { it.copy(entryQuote = EntryQuote(ticker, shownPrice(it, ticker), fetching = true)) }
+        viewModelScope.launch {
+            try {
+                val outcome = PriceRefresh.run(listOf(ticker), isOnline(), priceSource)
+                if (held) opened.savePrices(outcome.fresh, outcome.failed, emptyMap(), emptyList())
+                mutableState.update { state ->
+                    val fresh = outcome.fresh[ticker]
+                    val shown = fresh ?: shownPrice(state, ticker)?.copy(stale = true)
+                    state.copy(
+                        instruments = if (held) PriceRefresh.applied(state.instruments, outcome) else state.instruments,
+                        entryQuote =
+                        if (state.entryQuote?.ticker == ticker) EntryQuote(ticker, shown, failed = outcome.refreshFailed) else state.entryQuote,
+                        pendingQuote =
+                        if (!held && fresh != null) PendingQuote(ticker, fresh) else state.pendingQuote?.takeIf { it.ticker != ticker },
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: UnreadableDataException) {
+                mutableState.update { it.copy(screen = Screen.UNREADABLE) }
+            } catch (e: Exception) {
+                // The quote could not be kept: the line shows the price as it was, with the failed line.
+                mutableState.update { state ->
+                    if (state.entryQuote?.ticker != ticker) return@update state
+                    state.copy(entryQuote = EntryQuote(ticker, shownPrice(state, ticker)?.copy(stale = true), failed = true))
+                }
+            }
+        }
+    }
+
+    // The price the line shows for [ticker]: the quote shown already, else the price kept for it, else none.
+    private fun shownPrice(
+        state: AppState,
+        ticker: String,
+    ): Price? = state.entryQuote?.takeIf { it.ticker == ticker }?.price ?: state.instruments.firstOrNull { it.ticker == ticker }?.price
+
+    /** CR10 (48; spec 7): a buy of a ticker not held before was saved: its fresh quote is kept as its latest price. */
+    private fun keepPendingQuote(ticker: String) {
+        val pending = mutableState.value.pendingQuote?.takeIf { it.ticker == ticker } ?: return
+        val opened = store ?: return
+        mutableState.update { it.copy(pendingQuote = null) }
+        viewModelScope.launch {
+            try {
+                opened.savePrices(mapOf(ticker to pending.price), emptyList(), emptyMap(), emptyList())
+                mutableState.update { state ->
+                    state.copy(instruments = state.instruments.map { if (it.ticker == ticker) it.copy(price = pending.price) else it })
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: UnreadableDataException) {
+                mutableState.update { it.copy(screen = Screen.UNREADABLE) }
+            } catch (e: Exception) {
+                // Not kept: the next refresh prices the ticker, now held.
+            }
+        }
     }
 
     /** The ticker is shown in capitals as it is typed (wireframe 10a marker 2). */
@@ -4979,11 +5172,12 @@ class AppViewModel(
         val current = mutableState.value
         if (current.screen != Screen.BUY || current.checking) return
         if (current.replacingId != null) {
-            mutableState.update { it.copy(screen = Screen.TRANSACTION, buyRefusals = BuyRefusals()).leftReplace() }
+            mutableState.update { it.copy(screen = Screen.TRANSACTION, buyRefusals = BuyRefusals(), entryQuote = null, pendingQuote = null).leftReplace() }
             return
         }
+        // CR10 (48): a quote waiting for this buy is dropped (spec 7, Quote on entry).
         mutableState.update {
-            it.copy(screen = afterBuy(it), buyRefusals = BuyRefusals(), buyFromHolding = false)
+            it.copy(screen = afterBuy(it), buyRefusals = BuyRefusals(), buyFromHolding = false, entryQuote = null, pendingQuote = null)
         }
     }
 
@@ -5022,7 +5216,10 @@ class AppViewModel(
             } else {
                 (buyOf(current, PROBE_ID, PROBE_ID, standIns = true) as? BuyResult.Refused)?.reason
             }
-        val refusals = fieldRefusals.copy(rule = rule)
+        // CR10 (48; 4.3): a definite refusal from leaving the ticker is reused while the ticker is unchanged (a change
+        // clears it); a failure to reach the source is asked again below.
+        val known = current.buyRefusals.check as? CheckRefusal.Ticker
+        val refusals = fieldRefusals.copy(rule = rule, check = known)
         // The pair's own rules: the reversal's, or a ratio too large to keep the original's exact shares (14c decision 1).
         val reversalRule = entryRule?.takeIf { it is ReentryRefusal.OfReversal || it is ReentryRefusal.QuantityRatioTooLarge }
         if (refusals != BuyRefusals() || pair is PairReview.OnEntry) {
@@ -5044,6 +5241,9 @@ class AppViewModel(
                             // An unfinished reversal date kept through Back to edit opens in its field (Deploy finding 1).
                             replaceDateEditing = replacing && DateDigits.toDate(state.replaceReversalDate) == null,
                         ).withPair(pair?.created)
+                    }.also {
+                        // CR10 (48): the review fetches the quote again as it opens (spec 6, Buy and sell entry).
+                        fetchQuote(checked)
                     }
 
                     is Verification.Refused -> mutableState.update {
@@ -5107,9 +5307,12 @@ class AppViewModel(
                             buyRefusals = BuyRefusals(),
                             saving = false,
                             buyFromHolding = false,
+                            entryQuote = null,
                         ),
                     )
                 }
+                // CR10 (48; spec 7): a ticker not held before keeps its quote now that its buy is saved.
+                keepPendingQuote(created.transaction.ticker)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: UnreadableDataException) {
