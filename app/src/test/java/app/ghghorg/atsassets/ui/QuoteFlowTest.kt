@@ -280,6 +280,23 @@ class QuoteFlowTest {
         assertEquals(null, vm.state.value.pendingQuote)
     }
 
+    // Deploy Low 1 (48): a quote that comes back after the buy was left is not kept waiting for a later buy.
+    @Test
+    fun aQuoteThatComesBackAfterTheBuyIsLeft_isNotKeptWaiting() {
+        val store = store()
+        val source = source()
+        val vm = startedWith(store, source)
+        val gate = CompletableDeferred<Unit>()
+        source.quoteGate = gate
+        vm.openBuy()
+        vm.typeTicker("MSFT")
+        vm.onBuyTickerDone()
+        assertTrue(vm.state.value.entryQuote!!.fetching)
+        vm.closeBuy()
+        gate.complete(Unit)
+        assertEquals(null, vm.state.value.pendingQuote)
+    }
+
     @Test
     fun theSave_neverWaitsForAQuote() {
         val store = store()

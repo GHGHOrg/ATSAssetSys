@@ -5094,12 +5094,14 @@ class AppViewModel(
                 mutableState.update { state ->
                     val fresh = outcome.fresh[ticker]
                     val shown = fresh ?: shownPrice(state, ticker)?.copy(stale = true)
+                    // Deploy Low 1 (48): only while it is still the screen's ticker; a quote that comes back after the ticker
+                    // changed or the buy was left waits for no buy.
+                    val onScreen = state.entryQuote?.ticker == ticker
                     state.copy(
                         instruments = if (held) PriceRefresh.applied(state.instruments, outcome) else state.instruments,
-                        entryQuote =
-                        if (state.entryQuote?.ticker == ticker) EntryQuote(ticker, shown, failed = outcome.refreshFailed) else state.entryQuote,
+                        entryQuote = if (onScreen) EntryQuote(ticker, shown, failed = outcome.refreshFailed) else state.entryQuote,
                         pendingQuote =
-                        if (!held && fresh != null) PendingQuote(ticker, fresh) else state.pendingQuote?.takeIf { it.ticker != ticker },
+                        if (!held && fresh != null && onScreen) PendingQuote(ticker, fresh) else state.pendingQuote?.takeIf { it.ticker != ticker },
                     )
                 }
             } catch (e: CancellationException) {
