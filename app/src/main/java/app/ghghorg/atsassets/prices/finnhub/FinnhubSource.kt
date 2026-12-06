@@ -60,7 +60,8 @@ object FinnhubQuote {
      * Priced when c and t are above 0; NoQuote when either is 0, as Finnhub answers a ticker it does not price
      * (2026-11-08). The price is kept exactly as sent, never as a double (4.10). Anything else is Unreadable: not a
      * JSON object, c or t missing, null, text or below 0, or t not whole seconds. CR5 (41): pc, exact as sent, is the
-     * previous close when it is a number above 0; otherwise there is none (C24), and the price is still read.
+     * previous close when it is a number above 0; otherwise there is none (C24), and the price is still read. CR10 (48):
+     * h and l, the same way, are the day's high and low (C31); each stands on its own.
      */
     fun read(body: String): Quote {
         val fields =
@@ -79,9 +80,12 @@ object FinnhubQuote {
         return when {
             price.signum() < 0 || seconds < 0 -> Quote.Unreadable
             price.signum() == 0 || seconds == 0L -> Quote.NoQuote
-            else -> Quote.Priced(price, Instant.ofEpochSecond(seconds), fields.number("pc")?.takeIf { it.signum() > 0 })
+            else -> Quote.Priced(price, Instant.ofEpochSecond(seconds), fields.positive("pc"), fields.positive("h"), fields.positive("l"))
         }
     }
+
+    /** The field as an exact decimal when it is a number above 0; otherwise null (C24, C31). */
+    private fun JsonObject.positive(name: String): BigDecimal? = number(name)?.takeIf { it.signum() > 0 }
 
     /** The field as an exact decimal, or null when it is missing, JSON null, text or not a number. */
     private fun JsonObject.number(name: String): BigDecimal? {

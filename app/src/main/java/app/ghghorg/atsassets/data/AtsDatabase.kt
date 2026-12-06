@@ -95,17 +95,23 @@ data class InstrumentRow(
     // CR5 (41): the previous close that came with the price, exact as text (4.10); null when the source gave none, and
     // in every row migrated from version 14 until its first refresh (AC-71).
     val pricePreviousClose: String? = null,
+    // CR10 (48): the day's high and low that came with the price, exact as text (4.10); null when the source gave none,
+    // and in every row migrated from version 15 until its first refresh (AC-74).
+    val priceHigh: String? = null,
+    val priceLow: String? = null,
     // 23a: the source profile, asked once (decision 3); the two texts are null when the source gave none.
     val sourceSector: String? = null,
     val sourceGeography: String? = null,
     @ColumnInfo(defaultValue = "0") val profileAsked: Boolean = false,
 )
 
-/** A fresh price as the instruments table keeps it (16a; CR5, 41): exact texts and the time in Unix seconds. */
+/** A fresh price as the instruments table keeps it (16a; CR5, 41; CR10, 48): exact texts and the time in Unix seconds. */
 data class StoredPrice(
     val price: String,
     val time: Long,
     val previousClose: String?,
+    val high: String? = null,
+    val low: String? = null,
 )
 
 /**
@@ -403,13 +409,19 @@ interface InstrumentDao {
         upsert(row.withStoredOf(find(row.ticker)))
     }
 
-    // CR5 (41): the previous close is replaced with the price, never kept from an older quote (section 7).
-    @Query("UPDATE instruments SET price = :price, priceTime = :time, pricePreviousClose = :previousClose, priceStale = 0 WHERE ticker = :ticker")
+    // CR5 (41): the previous close is replaced with the price, never kept from an older quote (section 7); CR10 (48): so
+    // are the day's high and low.
+    @Query(
+        "UPDATE instruments SET price = :price, priceTime = :time, pricePreviousClose = :previousClose, " +
+            "priceHigh = :high, priceLow = :low, priceStale = 0 WHERE ticker = :ticker",
+    )
     suspend fun setPrice(
         ticker: String,
         price: String,
         time: Long,
         previousClose: String?,
+        high: String?,
+        low: String?,
     )
 
     /** A ticker without a stored price keeps none: there is nothing to mark stale (4.8). */
@@ -463,7 +475,7 @@ interface InstrumentDao {
         profiles: Map<String, SourceProfile>,
         held: Collection<String>,
     ) {
-        for ((ticker, price) in fresh) setPrice(ticker, price.price, price.time, price.previousClose)
+        for ((ticker, price) in fresh) setPrice(ticker, price.price, price.time, price.previousClose, price.high, price.low)
         for (ticker in failed) markStale(ticker)
         if (profiles.isEmpty() && held.isEmpty()) return
         val saved = profiles.filter { (ticker, profile) -> setProfile(ticker, profile.sector, profile.geography) > 0 }
@@ -604,7 +616,7 @@ internal const val DELETE_CHUNK = 500
         ClassOverrideRow::class,
         SourceTextRow::class,
     ],
-    version = 15,
+    version = 16,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -620,6 +632,8 @@ internal const val DELETE_CHUNK = 500
         AutoMigration(from = 12, to = 13),
         AutoMigration(from = 13, to = 14),
         AutoMigration(from = 14, to = 15),
+        // CR10 (48): two nullable columns, the day's high and low; every row kept, with none until its first refresh.
+        AutoMigration(from = 15, to = 16),
     ],
 )
 abstract class AtsDatabase : RoomDatabase() {

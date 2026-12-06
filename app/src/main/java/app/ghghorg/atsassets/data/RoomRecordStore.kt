@@ -345,7 +345,13 @@ class RoomRecordStore(
         }
         dao.savePrices(
             fresh.mapValues { (_, price) ->
-                StoredPrice(price.perShare.toPlainString(), price.time.epochSecond, price.previousClose?.toPlainString())
+                StoredPrice(
+                    price.perShare.toPlainString(),
+                    price.time.epochSecond,
+                    price.previousClose?.toPlainString(),
+                    price.high?.toPlainString(),
+                    price.low?.toPlainString(),
+                )
             },
             failed,
             profiles,
@@ -705,6 +711,8 @@ internal fun Instrument.toRow() = InstrumentRow(
     priceTime = price?.time?.epochSecond,
     priceStale = price?.stale ?: false,
     pricePreviousClose = price?.previousClose?.toPlainString(),
+    priceHigh = price?.high?.toPlainString(),
+    priceLow = price?.low?.toPlainString(),
     sourceSector = profile?.sector,
     sourceGeography = profile?.geography,
     profileAsked = profile != null,
@@ -713,7 +721,8 @@ internal fun Instrument.toRow() = InstrumentRow(
 /**
  * Throws [UnreadableDataException] for a stored price that is not a decimal above 0, a price without its time or the
  * other way round, a time not above 0, or a stale flag without a price (16a); from CR5 (41), also for a previous close
- * without a price, or one that is not a decimal above 0. The messages name no value (spec 9).
+ * without a price, or one that is not a decimal above 0; from CR10 (48), the same for the day's high and low. The
+ * messages name no value (spec 9).
  */
 internal fun InstrumentRow.toInstrument(): Instrument {
     val stored =
@@ -721,6 +730,7 @@ internal fun InstrumentRow.toInstrument(): Instrument {
             price == null && priceTime == null -> {
                 if (priceStale) throw UnreadableDataException("A stored instrument is stale without a price.")
                 if (pricePreviousClose != null) throw UnreadableDataException("A stored previous close has no price.")
+                if (priceHigh != null || priceLow != null) throw UnreadableDataException("A stored high or low has no price.")
                 null
             }
 
@@ -736,11 +746,19 @@ internal fun InstrumentRow.toInstrument(): Instrument {
                         text.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
                             ?: throw UnreadableDataException("A stored previous close is damaged.")
                     }
-                Price(perShare, Instant.ofEpochSecond(priceTime), priceStale, previousClose)
+                val high = priceHigh?.let { positiveOrDamaged(it, "A stored high is damaged.") }
+                val low = priceLow?.let { positiveOrDamaged(it, "A stored low is damaged.") }
+                Price(perShare, Instant.ofEpochSecond(priceTime), priceStale, previousClose, high, low)
             }
         }
     return Instrument(ticker = ticker, assetType = AssetType.valueOf(assetType), verified = verified, price = stored, profile = toProfile())
 }
+
+/** A stored decimal above 0, or [UnreadableDataException] with [message], which names no value (spec 9; CR10, 48). */
+private fun positiveOrDamaged(
+    text: String,
+    message: String,
+): BigDecimal = text.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: throw UnreadableDataException(message)
 
 /**
  * The source profile (23a, decision 3): none until asked; once asked, its two texts, each possibly null. Throws
@@ -761,6 +779,8 @@ internal fun InstrumentRow.withStoredOf(stored: InstrumentRow?): InstrumentRow =
     priceTime = stored?.priceTime,
     priceStale = stored?.priceStale ?: false,
     pricePreviousClose = stored?.pricePreviousClose,
+    priceHigh = stored?.priceHigh,
+    priceLow = stored?.priceLow,
     sourceSector = stored?.sourceSector,
     sourceGeography = stored?.sourceGeography,
     profileAsked = stored?.profileAsked ?: false,

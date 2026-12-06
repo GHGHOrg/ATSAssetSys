@@ -144,6 +144,53 @@ class RowMappingTest {
         assertEquals("343.83", again.withStoredOf(stored).pricePreviousClose)
     }
 
+    // CR10 (48), AC-74: the day's high and low are stored as exact text with their price and read back unchanged; a stale
+    // price keeps its own; with none, the columns stay empty, as in every row migrated from version 15.
+    @Test
+    fun theDaysHighAndLow_areStoredAsExactText_withTheirPrice_andReadBackUnchanged() {
+        val withRange = stalePrice.copy(previousClose = BigDecimal("343.83"), high = BigDecimal("351.4300"), low = BigDecimal("347.3"))
+        val row = spy.copy(price = withRange).toRow()
+        assertEquals("351.4300", row.priceHigh)
+        assertEquals("347.3", row.priceLow)
+        assertEquals(spy.copy(price = withRange), row.toInstrument())
+        assertEquals(4, row.toInstrument().price!!.high!!.scale())
+        val bare = spy.copy(price = stalePrice).toRow()
+        assertEquals(null, bare.priceHigh)
+        assertEquals(null, bare.priceLow)
+        assertEquals(null, bare.toInstrument().price!!.high)
+        assertEquals(null, bare.toInstrument().price!!.low)
+        // One without the other.
+        val onlyLow = stalePrice.copy(low = BigDecimal("0.0083"))
+        assertEquals(spy.copy(price = onlyLow), spy.copy(price = onlyLow).toRow().toInstrument())
+    }
+
+    // CR10 (48): a high or low without a price, or one that is not a decimal above 0, is unreadable; no value named.
+    @Test
+    fun aDamagedHighOrLow_isUnreadable_withNoValueInTheMessage() {
+        val priced = spy.copy(price = stalePrice).toRow()
+        val damaged =
+            listOf(
+                spy.toRow().copy(priceHigh = "351.43"),
+                spy.toRow().copy(priceLow = "347.3"),
+                priced.copy(priceHigh = "abc"),
+                priced.copy(priceHigh = "0"),
+                priced.copy(priceLow = "-347.3"),
+            )
+        for (row in damaged) {
+            val error = assertThrows(row.toString(), UnreadableDataException::class.java) { row.toInstrument() }
+            assertFalse(row.toString(), error.message!!.contains("SPY") || error.message!!.contains("351") || error.message!!.contains("347"))
+        }
+    }
+
+    @Test
+    fun savingAnInstrumentAgain_keepsItsStoredHighAndLow() {
+        val stored = spy.copy(price = stalePrice.copy(high = BigDecimal("351.43"), low = BigDecimal("347.3"))).toRow()
+        val again = spy.copy(assetType = AssetType.STOCK).toRow()
+        assertEquals("351.43", again.withStoredOf(stored).priceHigh)
+        assertEquals("347.3", again.withStoredOf(stored).priceLow)
+        assertEquals(null, again.withStoredOf(null).priceHigh)
+    }
+
     @Test
     fun savingAnInstrumentAgain_keepsItsStoredPrice() {
         val stored = spy.copy(price = stalePrice).toRow()
