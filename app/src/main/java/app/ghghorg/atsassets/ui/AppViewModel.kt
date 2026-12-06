@@ -938,6 +938,27 @@ data class AppState(
     val priceRefresh: PriceRefreshModel
         get() = PriceRefreshModel(refreshing, refreshFailed, refreshNoKey)
 
+    /**
+     * CR10 (48): the ticker of the buy or sell flow on screen (the buy's as typed, in capitals; the sell's as picked; on the
+     * combined review, the new entry's), or null with none filled in or off these screens.
+     */
+    val quoteTicker: String?
+        get() {
+            val buy = TickerCheck.normalize(buyForm.tickerText)
+            val replaced = replacedTransaction?.type
+            return when {
+                screen == Screen.BUY || screen == Screen.BUY_REVIEW -> buy
+                screen == Screen.SELL || screen == Screen.SELL_REVIEW -> sellForm.ticker
+                screen == Screen.REPLACE_REVIEW && replaced == TransactionType.BUY -> buy
+                screen == Screen.REPLACE_REVIEW && replaced == TransactionType.SELL -> sellForm.ticker
+                else -> null
+            }
+        }
+
+    /** CR10 (48): the quote line as the buy, sell and review screens draw it (spec 6, Buy and sell entry; CR2). */
+    val quoteLine: QuoteLineModel?
+        get() = QuoteLine.of(entryQuote, quoteTicker, today)
+
     /** Overall as the screen draws it (view 1; CR2, 16c). */
     val overall: OverallModel
         get() = Overall.of(netWorth, holdings, portfolios, ::holdingsOf, KeptFields.prices(instruments), priceRefresh, dayChanges)
@@ -5006,25 +5027,11 @@ class AppViewModel(
     fun onQuoteRefresh() {
         val current = mutableState.value
         if (current.checking || current.saving) return
-        val ticker = flowTicker(current) ?: return
+        val ticker = current.quoteTicker ?: return
         if (current.screen == Screen.BUY) {
             if (current.buyRefusals.check == null) checkThenQuote(ticker)
         } else {
             fetchQuote(ticker)
-        }
-    }
-
-    // CR10 (48): the ticker of the buy or sell flow on screen, or null with none filled in or off these screens.
-    private fun flowTicker(state: AppState): String? {
-        val buy = TickerCheck.normalize(state.buyForm.tickerText)
-        val sell = state.sellForm.ticker
-        val replaced = state.replacedTransaction?.type
-        return when {
-            state.screen == Screen.BUY || state.screen == Screen.BUY_REVIEW -> buy
-            state.screen == Screen.SELL || state.screen == Screen.SELL_REVIEW -> sell
-            state.screen == Screen.REPLACE_REVIEW && replaced == TransactionType.BUY -> buy
-            state.screen == Screen.REPLACE_REVIEW && replaced == TransactionType.SELL -> sell
-            else -> null
         }
     }
 

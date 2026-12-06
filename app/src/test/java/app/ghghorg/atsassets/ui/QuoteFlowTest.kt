@@ -324,6 +324,33 @@ class QuoteFlowTest {
         assertFalse(vm.state.value.entryQuote!!.fetching)
     }
 
+    // CR2, step 4: the quote line reaches the state on each screen that draws it, and on no other.
+    @Test
+    fun theQuoteLine_reachesTheBuySellAndReviewScreens_only() {
+        val vm = startedWith()
+        assertEquals(null, vm.state.value.quoteLine)
+        vm.openBuy()
+        vm.typeTicker("AAPL")
+        assertEquals("no line before the ticker is filled in", null, vm.state.value.quoteLine)
+        vm.onBuyTickerDone()
+        assertEquals("$160.00", vm.state.value.quoteLine!!.price)
+        assertEquals("+$2.00", vm.state.value.quoteLine!!.change)
+        assertEquals("$161.20", vm.state.value.quoteLine!!.high)
+        vm.onBuyTickerChange("AAP")
+        assertEquals("a changed ticker shows no line of the old one", null, vm.state.value.quoteLine)
+        vm.onBuyTickerChange("AAPL")
+        vm.fillTheRest()
+        vm.reviewBuy()
+        assertEquals(Screen.BUY_REVIEW, vm.state.value.screen)
+        assertEquals("$160.00", vm.state.value.quoteLine!!.price)
+        vm.backToBuy()
+        vm.closeBuy()
+        assertEquals(null, vm.state.value.quoteLine)
+        vm.openBuySellMenu()
+        vm.chooseSell()
+        assertEquals("$160.00", vm.state.value.quoteLine!!.price)
+    }
+
     @Test
     fun reverseAndReenter_ofABuy_isQuotedAtOnce() {
         val source = source()
