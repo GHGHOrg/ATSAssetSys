@@ -6,8 +6,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -26,8 +26,9 @@ import app.ghghorg.atsassets.ui.theme.typeStyle
 
 /**
  * "Market $160.00 +$2.00 (+1.27%)" over "High $161.20, low $157.90, as of 14:32 ET", or "Market: no price"; nothing with
- * no [model]. Both lines wrap rather than cut off (Accessibility (1)). TalkBack reads the figures as one sentence; the
- * updating and failed lines are read on their own as they appear.
+ * no [model]. Both lines wrap rather than cut off (Accessibility (1)). TalkBack reads the figures as one sentence, the
+ * node's content description in place of its texts (my reading, checked on the phone in step 7); the updating and failed
+ * lines are read on their own as they appear.
  */
 @Composable
 internal fun QuoteLineView(
@@ -39,7 +40,9 @@ internal fun QuoteLineView(
     val spoken = quoteSpoken(model)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(tokenDp("cardGap"))) {
         if (model.price != null || !model.fetching) {
-            Column(modifier = Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+            // One sentence for TalkBack, read in place of the texts; the texts stay in the tree, so the screen tests can read
+            // their layouts (AC-61 (e); 48 step 6).
+            Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
                 QuoteFigures(model)
                 quoteDetails(model)?.let { Text(text = it, style = typeStyle("small"), color = colors.textSecondary) }
             }
