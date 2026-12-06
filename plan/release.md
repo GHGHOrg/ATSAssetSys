@@ -28,8 +28,8 @@ Each command is run one at a time, in PowerShell at the repo root unless named o
    - If the release raises the schema version or the backup format version: section 3 below first.
 3. **Tag**, by you, on main's merge commit, annotated and GPG-signed, equal to `v<versionName>`:
    - `git checkout main`, `git pull`, `git log -1` (the merge commit);
-   - `git tag -s v0.38.0 -m "<the tag message Claude drafted>"`;
-   - `git tag -v v0.38.0` (the signature checks);
+   - `git tag -s v0.38.0 <the merge commit's full SHA> -m "<the tag message Claude drafted>"`; naming the commit tags it wherever HEAD is (48, your question; without it, git tags HEAD, which `git log -1` shows);
+   - `git tag -v v0.38.0` (the signature checks; its `object` line names the commit);
    - `git push origin v0.38.0`.
 4. **CI** (.github/workflows/release.yml) runs on the tag: the version check (tag equals `v<versionName>`, versionCode higher than the newest earlier `v*` tag's), the unsigned release APK built and kept, with R8's mapping.txt, as artifact `release-v0.38.0` for 90 days. Then mapping.txt's SHA-256.
    - `gh run list --workflow release.yml --limit 3`, then `gh run download <run id> -n release-v0.38.0 -D <a folder outside the repo>`.
@@ -50,9 +50,9 @@ The first release (38c) adds the move of your data from the debug build once: ba
 
 ## 3. Backup format and schema rule
 From spec section 8, "Releases and the format version", and C22:
-- A release that raises the backup format version (today 1) or the database schema version (today 15, since 1.1.0; 14 in 0.38.0 and 1.0.0) says so in its record.
+- A release that raises the backup format version (today 1) or the database schema version (today 16, since 1.4.0; 15 in 1.1.0 to 1.3.0; 14 in 0.38.0 and 1.0.0) says so in its record.
 - Before it is installed, a backup is exported with the release already on the phone (step 6), and that backup is kept until the next release, so a rollback can restore it.
-- Room has no destructive fallback, so a release must open every earlier released schema version: the first release that raises the schema above the first release's (14) gets a migration test from 14, and each later one a test from every released version. 1.1.0 (42) was that first raise, to 15, with two tests from 14 (MigrationFrom14Test and MigrationFrom14HelperTest, 41); the next raise needs tests from 14 and from 15.
+- Room has no destructive fallback, so a release must open every earlier released schema version: the first release that raises the schema above the first release's (14) gets a migration test from 14, and each later one a test from every released version. 1.1.0 (42) was that first raise, to 15, with two tests from 14 (MigrationFrom14Test and MigrationFrom14HelperTest, 41). 1.4.0 (48) raised it to 16: MigrationFrom14Test opens a version 14 file with the app's builder, so it runs 14 to 16, and MigrationFrom15Test covers 15 to 16. The next raise needs tests from 14, 15 and 16.
 - An older release refuses a newer backup format: after a format raise, a rollback can restore only a backup taken before the raise.
 
 ## 4. Rollback
