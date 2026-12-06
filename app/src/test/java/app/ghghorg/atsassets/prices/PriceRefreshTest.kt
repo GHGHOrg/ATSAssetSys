@@ -105,6 +105,24 @@ class PriceRefreshTest {
         assertEquals(null, outcome.fresh.getValue("MSFT").previousClose)
     }
 
+    // CR10 (48), section 7: a quote's high and low go into the fresh price with it; a quote without them gives none.
+    @Test
+    fun run_carriesEachQuotesHighAndLow_intoItsFreshPrice() = runTest {
+        val source =
+            Source(
+                mapOf(
+                    "AAPL" to Quote.Priced(BigDecimal("348.91"), at, BigDecimal("343.83"), BigDecimal("351.43"), BigDecimal("347.3")),
+                    "MSFT" to Quote.Priced(BigDecimal("400"), at),
+                ),
+                emptyMap(),
+            )
+        val outcome = PriceRefresh.run(listOf("AAPL", "MSFT"), online = true, source = source)
+        assertEquals(BigDecimal("351.43"), outcome.fresh.getValue("AAPL").high)
+        assertEquals(BigDecimal("347.3"), outcome.fresh.getValue("AAPL").low)
+        assertEquals(null, outcome.fresh.getValue("MSFT").high)
+        assertEquals(null, outcome.fresh.getValue("MSFT").low)
+    }
+
     // 23a: the profile, asked once per instrument after the quotes (decision 3).
     private val tech = SourceProfile("Technology", "US")
 

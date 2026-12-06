@@ -75,6 +75,8 @@ class SellActions(
     val onSellAll: () -> Unit,
     val onReview: () -> Unit,
     val onBack: () -> Unit,
+    // CR10 (48): a swipe down fetches the ticker's quote again (spec 6, Buy and sell entry).
+    val onQuoteRefresh: () -> Unit = {},
 )
 
 // Which pick list is open over the sell screen.
@@ -121,42 +123,46 @@ fun SellEntryScreen(
             backLabel = stringResource(R.string.back_button),
             backEnabled = !state.saving,
         ) {
-            EntryColumn {
-                model.banner?.let { ReplacingBanner(it) }
-                messages.forEach { Message(it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(tokenDp("spaceGap"))) {
-                    PortfolioPick(model.portfolio, model.originals.portfolio, Modifier.weight(1f)) { picking = SellPicking.PORTFOLIO }
-                    TickerPick(stringResource(R.string.sell_ticker_label), model.ticker, model.tickers, model.originals.ticker, Modifier.weight(1f)) {
-                        picking = SellPicking.TICKER
+            PricePullToRefresh(state.entryQuote?.fetching == true, actions.onQuoteRefresh, Modifier.fillMaxSize()) {
+                EntryColumn {
+                    model.banner?.let { ReplacingBanner(it) }
+                    messages.forEach { Message(it) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(tokenDp("spaceGap"))) {
+                        PortfolioPick(model.portfolio, model.originals.portfolio, Modifier.weight(1f)) { picking = SellPicking.PORTFOLIO }
+                        TickerPick(stringResource(R.string.sell_ticker_label), model.ticker, model.tickers, model.originals.ticker, Modifier.weight(1f)) {
+                            picking = SellPicking.TICKER
+                        }
                     }
-                }
-                if (model.tickers.isEmpty()) {
-                    Text(text = stringResource(R.string.sell_nothing_held_in, model.portfolio.orEmpty()), style = typeStyle("body"), color = AtsTheme.colors.text)
-                }
-                EntryDateField(form.dateText, dateMessage(refusals.date), actions.onDateChange, model.originals.date)
-                QuantityAndTotal(
-                    quantity = form.quantityText,
-                    onQuantity = actions.onQuantityChange,
-                    quantityError = quantityMessage(refusals.quantity),
-                    total = form.totalText,
-                    onTotal = actions.onTotalChange,
-                    totalLabel = stringResource(R.string.sell_total_label),
-                    totalError = totalMessage(refusals.total),
-                    originals = model.originals,
-                )
-                // The price per share and Sell all, a small outline button, on one line (10a note 3).
-                Row(modifier = Modifier.fillMaxWidth().heightIn(min = tokenDp("spaceTouch")), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) { model.pricePerShare?.let { PricePerShareLine(it) } }
-                    val sellAllSpoken = stringResource(R.string.sell_all_spoken)
-                    AtsButton(
-                        stringResource(R.string.sell_all_button),
-                        actions.onSellAll,
-                        modifier = Modifier.semantics { contentDescription = sellAllSpoken },
-                        size = ButtonSize.SMALL,
+                    // CR10 (48): the quote under the ticker, above the lot list (wireframe 10a frame C).
+                    QuoteLineView(state.quoteLine)
+                    if (model.tickers.isEmpty()) {
+                        Text(text = stringResource(R.string.sell_nothing_held_in, model.portfolio.orEmpty()), style = typeStyle("body"), color = AtsTheme.colors.text)
+                    }
+                    EntryDateField(form.dateText, dateMessage(refusals.date), actions.onDateChange, model.originals.date)
+                    QuantityAndTotal(
+                        quantity = form.quantityText,
+                        onQuantity = actions.onQuantityChange,
+                        quantityError = quantityMessage(refusals.quantity),
+                        total = form.totalText,
+                        onTotal = actions.onTotalChange,
+                        totalLabel = stringResource(R.string.sell_total_label),
+                        totalError = totalMessage(refusals.total),
+                        originals = model.originals,
                     )
+                    // The price per share and Sell all, a small outline button, on one line (10a note 3).
+                    Row(modifier = Modifier.fillMaxWidth().heightIn(min = tokenDp("spaceTouch")), verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.weight(1f)) { model.pricePerShare?.let { PricePerShareLine(it) } }
+                        val sellAllSpoken = stringResource(R.string.sell_all_spoken)
+                        AtsButton(
+                            stringResource(R.string.sell_all_button),
+                            actions.onSellAll,
+                            modifier = Modifier.semantics { contentDescription = sellAllSpoken },
+                            size = ButtonSize.SMALL,
+                        )
+                    }
+                    LotList(state, model.picked, actions)
+                    AtsEntryFoot(stringResource(R.string.review_button), actions.onReview, enabled = !state.saving)
                 }
-                LotList(state, model.picked, actions)
-                AtsEntryFoot(stringResource(R.string.review_button), actions.onReview, enabled = !state.saving)
             }
         }
         when (picking) {
@@ -445,6 +451,7 @@ fun SellReviewScreen(
     onConfirm: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onQuoteRefresh: () -> Unit = {},
 ) {
     BackHandler(enabled = !state.saving, onBack = onBack)
     val model = state.sellReviewModel ?: return
@@ -455,39 +462,43 @@ fun SellReviewScreen(
         backLabel = stringResource(R.string.back_button),
         backEnabled = !state.saving,
     ) {
-        EntryColumn {
-            listOfNotNull(saveMessage(state.sellRefusals.save), sellRuleMessage(state, state.sellRefusals.rule)).forEach { Message(it) }
-            AtsReviewCard {
-                ReviewRow(stringResource(R.string.buy_portfolio_label), model.portfolio)
-                ReviewRow(stringResource(R.string.buy_ticker_label), model.ticker)
-                ReviewRow(stringResource(R.string.date_label), stringResource(R.string.date_with_et, model.date))
-                ReviewRow(stringResource(R.string.buy_quantity_label), model.quantity)
-                val total = stringResource(R.string.buy_total_row)
-                ReviewRow(total, model.total, spoken = spokenLabel(total, model.total))
-                model.pricePerShare?.let { price ->
-                    val label = stringResource(R.string.buy_price_per_share_label)
-                    ReviewRow(label, price, spoken = spokenLabel(label, price))
+        PricePullToRefresh(state.entryQuote?.fetching == true, onQuoteRefresh, Modifier.fillMaxSize()) {
+            EntryColumn {
+                listOfNotNull(saveMessage(state.sellRefusals.save), sellRuleMessage(state, state.sellRefusals.rule)).forEach { Message(it) }
+                AtsReviewCard {
+                    ReviewRow(stringResource(R.string.buy_portfolio_label), model.portfolio)
+                    ReviewRow(stringResource(R.string.buy_ticker_label), model.ticker)
+                    ReviewRow(stringResource(R.string.date_label), stringResource(R.string.date_with_et, model.date))
+                    ReviewRow(stringResource(R.string.buy_quantity_label), model.quantity)
+                    val total = stringResource(R.string.buy_total_row)
+                    ReviewRow(total, model.total, spoken = spokenLabel(total, model.total))
+                    model.pricePerShare?.let { price ->
+                        val label = stringResource(R.string.buy_price_per_share_label)
+                        ReviewRow(label, price, spoken = spokenLabel(label, price))
+                    }
+                    // CR10 (48): the quote under the price per share (10a frame E).
+                    QuoteLineView(state.quoteLine)
+                    AtsReviewSubheading(stringResource(R.string.sell_lots_used))
+                    model.pieces.forEach { SoldPieceRows(it) }
+                    val costLabel = stringResource(R.string.sell_cost_of_lots)
+                    ReviewRow(costLabel, model.cost, spoken = spokenLabel(costLabel, model.cost))
+                    ReviewRow(
+                        stringResource(R.string.sell_realized_label),
+                        signedAmount(model.realizedCents),
+                        spoken = stringResource(R.string.sell_realized_spoken, spokenSigned(model.realizedCents)),
+                        color = gainLossColor(model.realizedCents.compareTo(0L)),
+                    )
+                    CashEffectRow(model.cashCents)
                 }
-                AtsReviewSubheading(stringResource(R.string.sell_lots_used))
-                model.pieces.forEach { SoldPieceRows(it) }
-                val costLabel = stringResource(R.string.sell_cost_of_lots)
-                ReviewRow(costLabel, model.cost, spoken = spokenLabel(costLabel, model.cost))
-                ReviewRow(
-                    stringResource(R.string.sell_realized_label),
-                    signedAmount(model.realizedCents),
-                    spoken = stringResource(R.string.sell_realized_spoken, spokenSigned(model.realizedCents)),
-                    color = gainLossColor(model.realizedCents.compareTo(0L)),
+                ReviewHint()
+                AtsEntryFoot(
+                    primary = stringResource(R.string.confirm_button),
+                    onPrimary = onConfirm,
+                    enabled = !state.saving,
+                    secondary = stringResource(R.string.back_to_edit_button),
+                    onSecondary = onBack,
                 )
-                CashEffectRow(model.cashCents)
             }
-            ReviewHint()
-            AtsEntryFoot(
-                primary = stringResource(R.string.confirm_button),
-                onPrimary = onConfirm,
-                enabled = !state.saving,
-                secondary = stringResource(R.string.back_to_edit_button),
-                onSecondary = onBack,
-            )
         }
     }
 }

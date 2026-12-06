@@ -233,9 +233,16 @@ class FinnhubSourceTest {
     @Test
     fun quote_priced_readsThePriceAndItsTime_andSendsTheKeyInTheHeaderOnly() = runTest {
         val (source, connection) = quoting(200, AAPL_QUOTE)
-        // CR5 (41): with the previous close pc of the same answer (price-source note 10.2).
+        // CR5 (41): with the previous close pc of the same answer (price-source note 10.2); CR10 (48): and the day's
+        // high h and low l.
         assertEquals(
-            Quote.Priced(BigDecimal("348.91"), Instant.ofEpochSecond(1_793_304_000), BigDecimal("343.83")),
+            Quote.Priced(
+                BigDecimal("348.91"),
+                Instant.ofEpochSecond(1_793_304_000),
+                BigDecimal("343.83"),
+                BigDecimal("351.43"),
+                BigDecimal("347.3"),
+            ),
             source.quote("AAPL"),
         )
         assertEquals("https://finnhub.io/api/v1/quote?symbol=AAPL", connection.opened.toString())
@@ -275,6 +282,37 @@ class FinnhubSourceTest {
             val body = """{"c":348.91,"t":1793304000$pc}"""
             assertEquals(body, Quote.Priced(BigDecimal("348.91"), Instant.ofEpochSecond(1_793_304_000), null), quoting(200, body).first.quote("X"))
         }
+    }
+
+    // CR10 (48), C31: the day's high and low are kept exactly as sent, never as doubles (4.10); AABB's of 2026-10-28
+    // (price-source note 10.2) are under $1.
+    @Test
+    fun quote_keepsTheDaysHighAndLowExactlyAsSent() = runTest {
+        for ((high, low) in listOf("351.43" to "347.3", "0.0095" to "0.0083", "548.7694" to "541.8000")) {
+            val body = """{"c":348.91,"h":$high,"l":$low,"pc":343.83,"t":1793304000}"""
+            val quote = quoting(200, body).first.quote("X") as Quote.Priced
+            assertEquals(high, BigDecimal(high), quote.high)
+            assertEquals(high, BigDecimal(high).scale(), quote.high!!.scale())
+            assertEquals(low, BigDecimal(low), quote.low)
+            assertEquals(low, BigDecimal(low).scale(), quote.low!!.scale())
+        }
+    }
+
+    // CR10 (48), C31: no usable h or l (missing, null, text, 0 or below) means none; the price and the rest are still read.
+    @Test
+    fun quote_withoutAUsableHighOrLow_isPriced_withNone() = runTest {
+        for (field in listOf("", ""","h":null,"l":null""", ""","h":"351.43","l":"347.3"""", ""","h":0,"l":0""", ""","h":-1,"l":-1""")) {
+            val body = """{"c":348.91,"pc":343.83,"t":1793304000$field}"""
+            assertEquals(
+                body,
+                Quote.Priced(BigDecimal("348.91"), Instant.ofEpochSecond(1_793_304_000), BigDecimal("343.83")),
+                quoting(200, body).first.quote("X"),
+            )
+        }
+        // One without the other: each stands on its own.
+        val onlyHigh = quoting(200, """{"c":348.91,"h":351.43,"t":1793304000}""").first.quote("X") as Quote.Priced
+        assertEquals(BigDecimal("351.43"), onlyHigh.high)
+        assertEquals(null, onlyHigh.low)
     }
 
     @Test

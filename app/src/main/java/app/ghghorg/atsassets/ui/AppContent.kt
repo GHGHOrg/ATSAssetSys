@@ -298,6 +298,7 @@ private fun BarContent(
                 onDateChange = viewModel::onReplaceDateChange,
                 onConfirm = viewModel::confirmReplace,
                 onBack = viewModel::backToReplaceEntry,
+                onQuoteRefresh = viewModel::onQuoteRefresh,
             ),
         )
 
@@ -322,10 +323,12 @@ private fun BarContent(
                 onTotalChange = viewModel::onBuyTotalChange,
                 onReview = viewModel::reviewBuy,
                 onBack = viewModel::closeBuy,
+                onTickerDone = viewModel::onBuyTickerDone,
+                onQuoteRefresh = viewModel::onQuoteRefresh,
             ),
         )
 
-        Screen.BUY_REVIEW -> BuyReviewScreen(state, viewModel::confirmBuy, viewModel::backToBuy)
+        Screen.BUY_REVIEW -> BuyReviewScreen(state, viewModel::confirmBuy, viewModel::backToBuy, onQuoteRefresh = viewModel::onQuoteRefresh)
 
         Screen.SELL -> SellEntryScreen(
             state = state,
@@ -341,10 +344,11 @@ private fun BarContent(
                 onSellAll = viewModel::sellAll,
                 onReview = viewModel::reviewSell,
                 onBack = viewModel::closeSell,
+                onQuoteRefresh = viewModel::onQuoteRefresh,
             ),
         )
 
-        Screen.SELL_REVIEW -> SellReviewScreen(state, viewModel::confirmSell, viewModel::backToSell)
+        Screen.SELL_REVIEW -> SellReviewScreen(state, viewModel::confirmSell, viewModel::backToSell, onQuoteRefresh = viewModel::onQuoteRefresh)
 
         Screen.SPLIT -> SplitEntryScreen(
             state = state,

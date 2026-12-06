@@ -65,7 +65,7 @@ object PriceRefresh {
         for (ticker in tickers) {
             val quote = source.quote(ticker)
             when (quote) {
-                is Quote.Priced -> fresh[ticker] = Price(quote.price, quote.time, previousClose = quote.previousClose)
+                is Quote.Priced -> fresh[ticker] = quote.toPrice()
                 Quote.NoQuote -> Unit
                 Quote.Unreadable, is Quote.NoAnswer, Quote.NoKey, is Quote.KeyRefused, Quote.TooManyCalls -> failedAnswer = true
             }
@@ -136,4 +136,7 @@ object PriceRefresh {
             outcome.profiles[instrument.ticker]?.let { priced.copy(profile = it) } ?: priced
         }
     }
+
+    /** The fresh price of a quote: with its previous close (CR5) and, from CR10 (48), the day's high and low. */
+    private fun Quote.Priced.toPrice() = Price(price, time, previousClose = previousClose, high = high, low = low)
 }
