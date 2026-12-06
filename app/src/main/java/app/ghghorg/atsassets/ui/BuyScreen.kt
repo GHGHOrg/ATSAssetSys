@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -19,10 +20,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.ghghorg.atsassets.R
@@ -59,6 +63,9 @@ class BuyActions(
     val onTotalChange: (String) -> Unit,
     val onReview: () -> Unit,
     val onBack: () -> Unit,
+    // CR10 (48): the ticker field was left, and a swipe down (spec 6, Buy and sell entry).
+    val onTickerDone: () -> Unit = {},
+    val onQuoteRefresh: () -> Unit = {},
 )
 
 /**
@@ -82,17 +89,22 @@ fun BuyEntryScreen(
     val refusals = state.buyRefusals
     val replacing = model.replacing
     var picking by rememberSaveable { mutableStateOf(false) }
+    // CR10 (48): a refusal of the ticker itself shows under its field (wireframe 10a marker 22); one about the source stays
+    // at the top as before.
+    val fieldCheck = fieldCheckMessage(refusals.check, model.ticker)
+    val topCheck = if (fieldCheck == null) refusals.check else null
     val messages =
         if (replacing) {
             listOfNotNull(
                 saveMessage(refusals.save),
                 replacingMessage(ruleMessage(refusals.rule, replacing = true)),
-                replacingMessage(checkMessage(refusals.check, model.ticker)),
+                replacingMessage(checkMessage(topCheck, model.ticker)),
                 replaceRuleMessage(state, state.replaceRefusals.rule),
             )
         } else {
-            listOfNotNull(saveMessage(refusals.save), ruleMessage(refusals.rule), checkMessage(refusals.check, model.ticker))
+            listOfNotNull(saveMessage(refusals.save), ruleMessage(refusals.rule), checkMessage(topCheck, model.ticker))
         }
+    var tickerFocused by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize()) {
         val under = if (picking) Modifier.clearAndSetSemantics { } else Modifier
         AtsScreen(
@@ -102,41 +114,59 @@ fun BuyEntryScreen(
             backLabel = stringResource(R.string.back_button),
             backEnabled = !state.checking,
         ) {
-            EntryColumn {
-                model.banner?.let { ReplacingBanner(it) }
-                messages.forEach { Message(it) }
-                PortfolioPick(model.portfolio, model.originals.portfolio) { picking = true }
-                Column {
-                    AtsTextField(
-                        value = form.tickerText,
-                        onValueChange = actions.onTickerChange,
-                        label = stringResource(R.string.buy_ticker_label),
-                        modifier = Modifier.fillMaxWidth(),
-                        refusal = if (refusals.tickerEmpty) stringResource(R.string.buy_ticker_empty) else null,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+            PricePullToRefresh(state.entryQuote?.fetching == true, actions.onQuoteRefresh, Modifier.fillMaxSize()) {
+                EntryColumn {
+                    model.banner?.let { ReplacingBanner(it) }
+                    messages.forEach { Message(it) }
+                    PortfolioPick(model.portfolio, model.originals.portfolio) { picking = true }
+                    Column {
+                        // CR10 (48): leaving the field, or the keyboard's Next, fills the ticker in: the check, then the quote.
+                        AtsTextField(
+                            value = form.tickerText,
+                            onValueChange = actions.onTickerChange,
+                            label = stringResource(R.string.buy_ticker_label),
+                            modifier =
+                            Modifier.fillMaxWidth().onFocusChanged { focus ->
+                                if (tickerFocused && !focus.hasFocus) actions.onTickerDone()
+                                tickerFocused = focus.hasFocus
+                            },
+                            refusal = if (refusals.tickerEmpty) stringResource(R.string.buy_ticker_empty) else fieldCheck,
+                            keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Characters,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next,
+                            ),
+                            keyboardActions =
+                            KeyboardActions(onNext = {
+                                actions.onTickerDone()
+                                defaultKeyboardAction(ImeAction.Next)
+                            }),
+                        )
+                        OriginalLine(model.originals.ticker)
+                        QuoteLineView(state.quoteLine, Modifier.padding(top = tokenDp("cardGap")))
+                    }
+                    EntryDateField(form.dateText, dateMessage(refusals.date), actions.onDateChange, model.originals.date)
+                    QuantityAndTotal(
+                        quantity = form.quantityText,
+                        onQuantity = actions.onQuantityChange,
+                        quantityError = quantityMessage(refusals.quantity),
+                        total = form.totalText,
+                        onTotal = actions.onTotalChange,
+                        totalLabel = stringResource(R.string.buy_total_label),
+                        totalError = totalMessage(refusals.total),
+                        originals = model.originals,
                     )
-                    OriginalLine(model.originals.ticker)
+                    model.pricePerShare?.let { PricePerShareLine(it) }
+                    if (state.checking) {
+                        AtsProgressRow(
+                            stringResource(R.string.buy_checking, model.ticker),
+                            done = false,
+                            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    AtsEntryFoot(stringResource(R.string.review_button), actions.onReview, enabled = !state.checking)
                 }
-                EntryDateField(form.dateText, dateMessage(refusals.date), actions.onDateChange, model.originals.date)
-                QuantityAndTotal(
-                    quantity = form.quantityText,
-                    onQuantity = actions.onQuantityChange,
-                    quantityError = quantityMessage(refusals.quantity),
-                    total = form.totalText,
-                    onTotal = actions.onTotalChange,
-                    totalLabel = stringResource(R.string.buy_total_label),
-                    totalError = totalMessage(refusals.total),
-                    originals = model.originals,
-                )
-                model.pricePerShare?.let { PricePerShareLine(it) }
-                if (state.checking) {
-                    AtsProgressRow(
-                        stringResource(R.string.buy_checking, model.ticker),
-                        done = false,
-                        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-                AtsEntryFoot(stringResource(R.string.review_button), actions.onReview, enabled = !state.checking)
             }
         }
         if (picking) {
@@ -157,6 +187,7 @@ fun BuyReviewScreen(
     onConfirm: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onQuoteRefresh: () -> Unit = {},
 ) {
     BackHandler(enabled = !state.saving, onBack = onBack)
     val model = state.buyReviewModel
@@ -167,31 +198,35 @@ fun BuyReviewScreen(
         backLabel = stringResource(R.string.back_button),
         backEnabled = !state.saving,
     ) {
-        EntryColumn {
-            listOfNotNull(saveMessage(state.buyRefusals.save), ruleMessage(state.buyRefusals.rule)).forEach { Message(it) }
-            AtsReviewCard {
-                ReviewRow(stringResource(R.string.buy_portfolio_label), model.portfolio)
-                ReviewRow(stringResource(R.string.buy_ticker_label), model.ticker)
-                ReviewRow(stringResource(R.string.date_label), stringResource(R.string.date_with_et, model.date))
-                ReviewRow(stringResource(R.string.buy_quantity_label), model.quantity)
-                model.total?.let { total ->
-                    val label = stringResource(R.string.buy_total_row)
-                    ReviewRow(label, total, spoken = spokenLabel(label, total))
+        PricePullToRefresh(state.entryQuote?.fetching == true, onQuoteRefresh, Modifier.fillMaxSize()) {
+            EntryColumn {
+                listOfNotNull(saveMessage(state.buyRefusals.save), ruleMessage(state.buyRefusals.rule)).forEach { Message(it) }
+                AtsReviewCard {
+                    ReviewRow(stringResource(R.string.buy_portfolio_label), model.portfolio)
+                    ReviewRow(stringResource(R.string.buy_ticker_label), model.ticker)
+                    ReviewRow(stringResource(R.string.date_label), stringResource(R.string.date_with_et, model.date))
+                    ReviewRow(stringResource(R.string.buy_quantity_label), model.quantity)
+                    model.total?.let { total ->
+                        val label = stringResource(R.string.buy_total_row)
+                        ReviewRow(label, total, spoken = spokenLabel(label, total))
+                    }
+                    model.pricePerShare?.let { price ->
+                        val label = stringResource(R.string.buy_price_per_share_label)
+                        ReviewRow(label, price, spoken = spokenLabel(label, price))
+                    }
+                    // CR10 (48): the quote under the price per share, so the two prices are side by side (10a marker 20).
+                    QuoteLineView(state.quoteLine)
+                    model.cashCents?.let { CashEffectRow(it) }
                 }
-                model.pricePerShare?.let { price ->
-                    val label = stringResource(R.string.buy_price_per_share_label)
-                    ReviewRow(label, price, spoken = spokenLabel(label, price))
-                }
-                model.cashCents?.let { CashEffectRow(it) }
+                ReviewHint()
+                AtsEntryFoot(
+                    primary = stringResource(R.string.confirm_button),
+                    onPrimary = onConfirm,
+                    enabled = !state.saving,
+                    secondary = stringResource(R.string.back_to_edit_button),
+                    onSecondary = onBack,
+                )
             }
-            ReviewHint()
-            AtsEntryFoot(
-                primary = stringResource(R.string.confirm_button),
-                onPrimary = onConfirm,
-                enabled = !state.saving,
-                secondary = stringResource(R.string.back_to_edit_button),
-                onSecondary = onBack,
-            )
         }
     }
 }
@@ -383,6 +418,28 @@ private fun checkMessage(
     CheckRefusal.TooManyCalls -> stringResource(R.string.check_too_many_calls, ticker)
     CheckRefusal.Unreadable -> stringResource(R.string.check_unreadable, ticker)
     is CheckRefusal.Ticker -> tickerMessage(refusal.reason, ticker)
+}
+
+/**
+ * CR10 (48; wireframe 10a marker 22): a refusal of the ticker itself, under its field as soon as it is filled in, worded
+ * without "Not saved", since nothing is saved yet; null for a refusal about the source, which stays at the top.
+ */
+@Composable
+private fun fieldCheckMessage(
+    refusal: CheckRefusal?,
+    ticker: String,
+): String? = when (refusal) {
+    CheckRefusal.Offline -> stringResource(R.string.ticker_field_offline, ticker)
+
+    is CheckRefusal.Ticker ->
+        when (val reason = refusal.reason) {
+            TickerRefusal.NotFound -> stringResource(R.string.ticker_field_not_found, ticker)
+            TickerRefusal.MutualFund -> stringResource(R.string.ticker_field_mutual_fund, ticker)
+            is TickerRefusal.NotUsExchange -> stringResource(R.string.ticker_field_not_us_exchange, ticker, reason.reported)
+            is TickerRefusal.NotUsd -> stringResource(R.string.ticker_field_not_usd, ticker, reason.reported)
+        }
+
+    else -> null
 }
 
 /** With the status in parentheses when there is one; without when no connection was made (09 decision 8). */

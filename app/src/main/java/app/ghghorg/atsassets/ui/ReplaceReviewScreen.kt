@@ -53,6 +53,8 @@ class ReplaceReviewActions(
     val onDateChange: (String) -> Unit,
     val onConfirm: () -> Unit,
     val onBack: () -> Unit,
+    // CR10 (48): a swipe down fetches the new buy's or sell's quote again.
+    val onQuoteRefresh: () -> Unit = {},
 )
 
 /**
@@ -79,54 +81,66 @@ fun ReplaceReviewScreen(
         backLabel = stringResource(R.string.back_button),
         backEnabled = !state.saving,
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(tokenDp("spaceMargin")),
-            verticalArrangement = Arrangement.spacedBy(tokenDp("spaceGap")),
-        ) {
-            saveMessage(state.replaceRefusals.save)?.let { Message(it) }
-            model?.let { review ->
-                AtsCard {
-                    when (val reverses = review.reverses) {
-                        // A cash entry's reversal (14b; frame E): an Adjustment of the opposite amount with its fixed note.
-                        is ReversedEntry.Cash ->
-                            ReversalPart(state, cashTypeLabel(reverses.type), cashTypeLower(reverses.type), reverses.date, actions) {
-                                review.partOne?.let { PartOneEffect(it) }
-                            }
-
-                        is ReversedEntry.Trade ->
-                            ReversalPart(state, entryTypeLabel(reverses.type), transactionTypeLower(reverses.type), reverses.date, actions) {
-                                review.partOne?.let { PartOneEffect(it) }
-                            }
-                    }
-                }
-                when (val part = review.partTwo) {
-                    is ReplacementPartModel.Buy -> AtsCard { BuyReplacementPart(part) }
-                    is ReplacementPartModel.Sell -> AtsCard { SellReplacementPart(part) }
-                    is ReplacementPartModel.Split -> AtsCard { SplitReplacementPart(part) }
-                    is ReplacementPartModel.Cash -> AtsCard { CashReplacementPart(part) }
-                    null -> Unit
-                }
-            }
-            // The combined cash effect, a third card with one total line, signed and uncolored (10c note 4).
-            model?.combinedCents?.let { cents ->
-                AtsCard {
-                    ReviewRow(
-                        stringResource(R.string.replace_combined_effect),
-                        signedAmount(cents),
-                        spoken = stringResource(R.string.replace_combined_effect_spoken, spokenSigned(cents)),
-                        emphasis = true,
-                    )
-                }
-            }
-            Text(text = stringResource(R.string.replace_both_or_neither), style = typeStyle("small"), color = AtsTheme.colors.textSecondary)
-            AtsEntryFoot(
-                primary = stringResource(R.string.replace_confirm_button),
-                onPrimary = actions.onConfirm,
-                enabled = !state.saving,
-                secondary = stringResource(R.string.back_to_edit_button),
-                onSecondary = actions.onBack,
-            )
+        PricePullToRefresh(state.entryQuote?.fetching == true, actions.onQuoteRefresh, Modifier.fillMaxSize()) {
+            ReplaceReviewColumn(state, model, actions)
         }
+    }
+}
+
+// The combined review's scrolling column (10c frames B and D), under the swipe of CR10 (48).
+@Composable
+private fun ReplaceReviewColumn(
+    state: AppState,
+    model: ReplaceReviewModel?,
+    actions: ReplaceReviewActions,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(tokenDp("spaceMargin")),
+        verticalArrangement = Arrangement.spacedBy(tokenDp("spaceGap")),
+    ) {
+        saveMessage(state.replaceRefusals.save)?.let { Message(it) }
+        model?.let { review ->
+            AtsCard {
+                when (val reverses = review.reverses) {
+                    // A cash entry's reversal (14b; frame E): an Adjustment of the opposite amount with its fixed note.
+                    is ReversedEntry.Cash ->
+                        ReversalPart(state, cashTypeLabel(reverses.type), cashTypeLower(reverses.type), reverses.date, actions) {
+                            review.partOne?.let { PartOneEffect(it) }
+                        }
+
+                    is ReversedEntry.Trade ->
+                        ReversalPart(state, entryTypeLabel(reverses.type), transactionTypeLower(reverses.type), reverses.date, actions) {
+                            review.partOne?.let { PartOneEffect(it) }
+                        }
+                }
+            }
+            when (val part = review.partTwo) {
+                is ReplacementPartModel.Buy -> AtsCard { BuyReplacementPart(part, state.quoteLine) }
+                is ReplacementPartModel.Sell -> AtsCard { SellReplacementPart(part, state.quoteLine) }
+                is ReplacementPartModel.Split -> AtsCard { SplitReplacementPart(part) }
+                is ReplacementPartModel.Cash -> AtsCard { CashReplacementPart(part) }
+                null -> Unit
+            }
+        }
+        // The combined cash effect, a third card with one total line, signed and uncolored (10c note 4).
+        model?.combinedCents?.let { cents ->
+            AtsCard {
+                ReviewRow(
+                    stringResource(R.string.replace_combined_effect),
+                    signedAmount(cents),
+                    spoken = stringResource(R.string.replace_combined_effect_spoken, spokenSigned(cents)),
+                    emphasis = true,
+                )
+            }
+        }
+        Text(text = stringResource(R.string.replace_both_or_neither), style = typeStyle("small"), color = AtsTheme.colors.textSecondary)
+        AtsEntryFoot(
+            primary = stringResource(R.string.replace_confirm_button),
+            onPrimary = actions.onConfirm,
+            enabled = !state.saving,
+            secondary = stringResource(R.string.back_to_edit_button),
+            onSecondary = actions.onBack,
+        )
     }
 }
 
@@ -298,7 +312,10 @@ private fun PartOneEffect(part: ReversalPartModel) {
 
 /** Part 2 for a buy (10c marker 6): as on its own review, with its exact shares and price (CR1), and its cash effect. */
 @Composable
-private fun BuyReplacementPart(part: ReplacementPartModel.Buy) {
+private fun BuyReplacementPart(
+    part: ReplacementPartModel.Buy,
+    quote: QuoteLineModel?,
+) {
     AtsPartHeading(stringResource(R.string.replace_part_replacement))
     NewEntryRow(TransactionType.BUY, part.ticker, part.portfolio, part.date)
     ReviewRow(stringResource(R.string.buy_quantity_label), part.quantity)
@@ -306,12 +323,17 @@ private fun BuyReplacementPart(part: ReplacementPartModel.Buy) {
     ReviewRow(total, part.total, spoken = spokenLabel(total, part.total))
     val price = stringResource(R.string.buy_price_per_share_label)
     ReviewRow(price, part.pricePerShare, spoken = spokenLabel(price, part.pricePerShare))
+    // CR10 (48): the quote beside the new entry's price per share (10c marker 13).
+    QuoteLineView(quote)
     CashEffectRow(part.cashCents)
 }
 
 /** Part 2 for a sell (10c marker 10): as on its own review, with the lots used, their cost and the realized gain. */
 @Composable
-private fun SellReplacementPart(part: ReplacementPartModel.Sell) {
+private fun SellReplacementPart(
+    part: ReplacementPartModel.Sell,
+    quote: QuoteLineModel?,
+) {
     AtsPartHeading(stringResource(R.string.replace_part_replacement))
     NewEntryRow(TransactionType.SELL, part.ticker, part.portfolio, part.date)
     ReviewRow(
@@ -319,6 +341,8 @@ private fun SellReplacementPart(part: ReplacementPartModel.Sell) {
         stringResource(R.string.replace_quantity_total_value, part.quantity, part.total),
         spoken = stringResource(R.string.replace_quantity_total_spoken, part.quantity, part.total.substringAfter('$')),
     )
+    // CR10 (48): the quote beside the new sell's figures (10c marker 13).
+    QuoteLineView(quote)
     ReviewRow(stringResource(R.string.sell_lots_used), joinedShares(part.lotsUsed, " + "))
     val costLabel = stringResource(R.string.sell_cost_of_lots)
     ReviewRow(costLabel, part.cost, spoken = spokenLabel(costLabel, part.cost))

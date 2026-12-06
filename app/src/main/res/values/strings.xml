@@ -379,6 +379,25 @@
     <string name="prices_updating">Updating prices</string>
     <string name="price_refresh_failed">Price refresh failed. Showing last prices.</string>
     <string name="price_stale">stale</string>
+    <!-- Iteration 48 (CR10): the quote line on the buy and sell screens and their reviews; proposed, D9 (48 file section 12). -->
+    <string name="quote_label">Market</string>
+    <string name="quote_no_price">Market: no price</string>
+    <string name="quote_stale">, stale</string>
+    <string name="quote_details_high_low">High %1$s, low %2$s, as of %3$s ET</string>
+    <string name="quote_details_high">High %1$s, as of %2$s ET</string>
+    <string name="quote_details_low">Low %1$s, as of %2$s ET</string>
+    <string name="quote_details_time">As of %1$s ET</string>
+    <string name="quote_price_spoken">Market price %1$s dollars</string>
+    <string name="quote_no_price_spoken">Market price: no price</string>
+    <string name="quote_high_spoken">high %1$s dollars</string>
+    <string name="quote_low_spoken">low %1$s dollars</string>
+    <string name="quote_as_of_spoken">as of %1$s Eastern Time</string>
+    <!-- Iteration 48 (CR10): the ticker check's refusal under the buy's ticker, before anything is saved; proposed, D9. -->
+    <string name="ticker_field_offline">%1$s has not been verified, and the device is offline.</string>
+    <string name="ticker_field_not_found">%1$s was not found. Mutual funds are not accepted.</string>
+    <string name="ticker_field_mutual_fund">%1$s is a mutual fund. Mutual funds are not accepted.</string>
+    <string name="ticker_field_not_us_exchange">%1$s is not on a US national securities exchange (%2$s).</string>
+    <string name="ticker_field_not_usd">%1$s is quoted in %2$s, not US dollars.</string>
     <string name="holding_row_gain_spoken">%1$s, %2$s, %3$s dollars, unrealized gain/loss %4$s</string>
     <string name="holding_lot_gain_spoken">Lot of %1$s Eastern Time, %2$s left, %3$s dollars per share, cost %4$s dollars, value %5$s dollars, unrealized gain/loss %6$s</string>
     <string name="holding_lot_gain_stale_spoken">Lot of %1$s Eastern Time, %2$s left, %3$s dollars per share, cost %4$s dollars, value %5$s dollars, unrealized gain/loss %6$s, stale price</string>
