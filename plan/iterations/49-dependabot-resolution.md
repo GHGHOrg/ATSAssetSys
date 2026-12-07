@@ -1,6 +1,6 @@
 # plan/iterations/49-dependabot-resolution.md
 
-Stage: Test. Status: Step 2 checks complete 2026-12-07; Step 3 awaits your go-ahead. You reported the standing on-device checks passed; fresh local checks also pass. The revised plan was approved 2026-12-07 (your A). Branch iter-49-dependabot-resolution from main (e59b84e90eee08d04f191e8e30590e901f7efc80). Agent: Copilot.
+Stage: Test. Status: Step 3 complete 2026-12-07; Step 4 awaits the owner-created PR and hosted CI. Version metadata is 1.4.1 / versionCode 59 locally; the debug APK was not installed. The revised plan was approved 2026-12-07 (your A). Branch iter-49-dependabot-resolution from main (e59b84e90eee08d04f191e8e30590e901f7efc80). Agent: Copilot.
 Source: intent/intent-cr-11-dependabot-resolution.md (CR11, accepted); spec/spec.md v13, C33 (approved); the four open Dependabot pull requests and their checks reviewed 2026-12-07. One iteration PR for dependency/version changes; release record is a follow-up PR under plan/release.md. No push, remote merge or remote branch deletion by me.
 
 ## 1. Outcome
@@ -78,13 +78,14 @@ None.
 - Decision 2 (2026-12-07, your A): integrate the verified Dependabot PR heads into the single iteration branch so their commits become ancestors of the iteration PR.
 - Decision 3 (Design, 2026-12-07): compile against API 37.1 or later and preserve minSdk 33 and targetSdk 37; stop if not feasible.
 - Decision 4 (original plan, 2026-12-07; superseded by the requested plan revision): versionCode rises for each installed build; the debug build becomes 58 / `1.4.0-dev.58`, while the release versionName remains `1.4.0` and no release is made.
+- Decision 5 (2026-12-07, your A): include a productive 1.4.1 PATCH release with proposed versionCode 59; keep ATS Dev code 58 installed until release so code 59 remains higher than every installed build; the release-record PR follows plan/release.md.
 - Agent: Copilot, as named in this file's header.
 
 ## 12. Wording to approve
 None. No user-facing wording is changed.
 
 ## 13. Status and notes
-- The original plan was approved 2026-12-07. The owner requested a productive release in the same iteration; the revised plan was approved 2026-12-07 (your A). Step 2 awaits the standing ATS Dev phone checks; release-specific work has not started.
+- The original plan was approved 2026-12-07. The owner requested a productive release in the same iteration; the revised plan was approved 2026-12-07 (your A). Step 2 standing checks and Step 3 local checks pass; Step 4 awaits the owner-created PR and hosted CI.
 - Main baseline: CI, Push on main and Screen tests all passed on commit e59b84e (runs 47749537878, 47749537627 and 47749537972). Iteration 48 records 1,671 unit tests and 272 screen tests on main.
 - Current PR inventory: only #259, #258, #238 and #237; no open Dependabot-related issues or security alerts. Current heads verified and merged locally: #258 88c7eba (merge fe501df), #259 190cde7 (merge 7b06e3b), #238 6a7ea8e (merge 5555776), #237 00152d0 (merge a9263cb). Remote PRs/branches remain open and untouched.
 - The API 37.1 SDK platform was installed automatically by the local build. No CI workflow change made; the owner-created PR must verify the hosted runner can resolve it.
@@ -92,4 +93,6 @@ None. No user-facing wording is changed.
 - Lint resolved the AGP, Compose BOM and serialization notices. The 7 current notices and new Compose deprecation warnings are recorded in CLAUDE.md; item 31 is fixed on this branch, awaiting the owner's merge.
 - The installed debug output is versionCode 58 / `1.4.0-dev.58`. APK size changed from 45,754,165 to 49,368,220 bytes (+3,614,055, about 7.9%); dex entries changed from 11 to 12. The previous and new dex entries were compared; no app source files changed, so no source class was expected to be added. The increase is likely from the updated libraries; the release APK size remains unverified. The next signed release must use a versionCode higher than 58 (plan/release.md section 2).
 - The four focused ATS Dev smoke checks passed (your A). On 2026-12-07, you reported all Step 2 standing checks (AC-09, AC-39 to AC-42, AC-65/70) as okay on the installed 1.4.0-dev.58; detailed per-check notes were not provided. The revised plan adds the 1.4.1 productive release and its release-build checks; the debug build with code 59 must not be installed before the release, which is proposed as code 59.
-- Step 2 local checks after the plan update: spotlessCheck passed (20s); core/debug assemble passed (1m 4s); unit tests passed (1,671 total: core 589 with 1 skipped, debug 1,081, release 1; zero failures/errors, 59s); lint passed (7 findings, fresh report 2026-12-07 15:54:00, 1m 18s); `compileDebugAndroidTestKotlin` passed (35s). Release APK build and hosted CI remain pending; version metadata is unchanged at 58.
+- Step 2 local checks after the plan update: spotlessCheck passed (20s); core/debug assemble passed (1m 4s); unit tests passed (1,671 total: core 589 with 1 skipped, debug 1,081, release 1; zero failures/errors, 59s); lint passed (7 findings, fresh report 2026-12-07 15:54:00, 1m 18s); `compileDebugAndroidTestKotlin` passed (35s).
+- Step 3 after setting versionName 1.4.1 and versionCode 59: spotlessCheck passed (22s); core/debug assemble passed (44s); unit tests passed (1,671 total, 1 skipped, zero failures/errors, 57s); lint passed (7 findings, fresh report 2026-12-07 16:03:48, 1m 19s); `compileDebugAndroidTestKotlin` passed (35s). The debug APK metadata is `1.4.1-dev.59`, versionCode 59, package `app.ghghorg.atsassets.debug`; it was not installed. APK size is unchanged at 49,368,220 bytes and all 12 dex entry sizes match the pre-change APK. No release APK was built locally.
+- Step 3 is local only. Hosted CI, the release APK/class check, and the 1.4.1 production release are pending; no remote action occurred.
