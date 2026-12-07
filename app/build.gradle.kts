@@ -10,7 +10,10 @@ plugins {
 android {
     namespace = "app.ghghorg.atsassets"
     compileSdk {
-        version = release(37)
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
     }
 
     defaultConfig {
@@ -19,7 +22,7 @@ android {
         targetSdk = 37
         // 38a decisions 2 and 2d: MAJOR.MINOR.PATCH; the first release (38c) is 0.38.0, the first productive one (40)
         // 1.0.0. versionCode rises with every build that is installed.
-        versionCode = 57
+        versionCode = 58
         versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
