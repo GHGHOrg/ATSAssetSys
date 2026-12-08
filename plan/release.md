@@ -1,7 +1,7 @@
 # plan/release.md
 
 Stage: Deploy (used at each release). Written 2026-11-21 in 38b step 5 (38b decision 3).
-Source: intent/intent-cr-04-release-process.md (CR4), spec/spec.md v7 (C17, C21, C22, C23; section 8, "Releases and the format version"; AC-63, AC-64, AC-66).
+Source: intent/intent-cr-04-release-process.md (CR4), spec/spec.md v7 (C17, C21, C22, C23; section 8, "Releases and the format version"; AC-63, AC-64, AC-66). Step 10: intent/intent-cr-12-ac38-check-method.md (CR12), spec/spec.md v14 (AC-38, C34), iteration 50.
 Version rules: CLAUDE.md section 4 (38a decisions 2, 2a to 2d). Commands that install, tag, release or build the release ask every time (the hook, 38b step 4).
 
 ## Contents
@@ -45,6 +45,13 @@ Each command is run one at a time, in PowerShell at the repo root unless named o
 7. **Install** over the previous release: `& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r <signed APK>` (C17, AC-35). A refusal stops here; nothing is uninstalled to make it fit.
 8. **Smoke check** (AC-64), on the phone, no data entered: unlock; the Cash balance and each portfolio's cost equal the figures of step 6; one holding opens; a price update completes; a backup export completes.
 9. **Record**, by you: a GitHub Release on the tag with the notes of section 5 (`gh release create v0.38.0 --verify-tag --title "0.38.0" --notes-file <notes file>`, or in the browser). `--verify-tag` stops the command when the tag is not on GitHub; without it, gh would create an unsigned tag on main (40 Deploy review, finding 1). The signed APK and mapping.txt are kept outside the repo, next to the key's backups (mapping.txt turns a release's renamed classes in a crash back into their names).
+10. **AC-38 check** (every release; CR12, iteration 50), on the phone with the new release, after step 8. Its traffic part is not checked here: the code, the request tests and CI show it (spec AC-38, C34). Its result goes into the release's notes (section 5), added to the published record if step 9 is already done.
+    - Before: the price key is saved in Settings (the restore checks tickers online; open item 66). Nothing else is entered in the app from the first backup until the restore, or the restore loses it.
+    - Claude: `& "$env:ANDROID_HOME\platform-tools\adb.exe" devices` (the phone is listed); `& "$env:ANDROID_HOME\platform-tools\adb.exe" shell pm list packages -U app.ghghorg.atsassets`, and the uid read on the line of the exact id `app.ghghorg.atsassets` (the `.debug` id matches too); `& "$env:ANDROID_HOME\platform-tools\adb.exe" logcat -c`.
+    - You, on the phone: More, Back up now, Save; a buy and a sell in any portfolio, each with a note; More, Restore, that backup (it replaces all data, so the test trades are gone); unlock; the Cash balance and each portfolio's cost equal the figures before the buy; More, Back up now, Save (the restore reset the last-backup line).
+    - Claude: `& "$env:ANDROID_HOME\platform-tools\adb.exe" logcat -d -v time --uid=<uid>` into a file in the scratchpad, never the repo. Its first line's time must be before the first backup, or the log buffer dropped lines and the check is run again.
+    - You write the scan's terms into a file outside the repo, one per line: the buy's and the sell's ticker, quantity, total and note; each portfolio's name; the price key's last 4 characters as Settings shows them. Claude counts each term's matches in the log (plain text, ignoring case) and prints only the term's line number and its count, never the term or a log line; then the count of crash lines (`FATAL EXCEPTION`, `AndroidRuntime`) and the message tags present, by count.
+    - Pass: every term count is 0, and no crash line, or a crash whose lines hold no term. If no crash occurs, the record says "no crash occurred". The log file and the terms file are deleted after the counts are recorded.
 
 The first release (38c) adds the move of your data from the debug build once: backup, uninstall debug, install the release, restore (AC-36); its steps are in the 38c file.
 
@@ -80,6 +87,7 @@ Not a rollback: `adb install -r` of the older APK over the newer one. Android re
 - Signed APK SHA-256: <hash>
 - mapping.txt SHA-256: <hash>
 - Smoke check (AC-64): <unlock / figures / holding / price update / backup export: each passed or not>
+- AC-38 (step 10): <log read for uid <n> during backup, buy, sell, restore and backup; terms found: 0 of <m>; crash: none occurred / <what>; traffic part: CI run <id> green>>
 - Rollback target: <previous tag and versionCode, or "none: the first release; the debug build's backup of <date>">
 ```
 
