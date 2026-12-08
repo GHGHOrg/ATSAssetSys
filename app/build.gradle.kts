@@ -72,37 +72,39 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
-// 41 decision 1 (CR5, AC-70): the release build's runtime library groups, written for LicenceListTest, which compares
-// them with About's list (ui/Licences.kt), so a library added or removed without the list turns the build red. A platform
-// (a BOM) ships no code and is left out; the app's own modules are not libraries.
-abstract class RuntimeGroups : DefaultTask() {
+// 41 decision 1 (CR5, AC-70): the release build's runtime libraries, written for LicenceListTest, which compares their
+// groups with About's list (ui/Licences.kt) and exact coordinates with the AC-38 allowlist. Platforms ship no code and
+// are left out; the app's own modules are not external libraries.
+abstract class RuntimeLibraries : DefaultTask() {
     @get:Input
-    abstract val groups: SetProperty<String>
+    abstract val coordinates: SetProperty<String>
 
     @get:OutputFile
     abstract val output: RegularFileProperty
 
     @TaskAction
     fun write() {
-        output.get().asFile.writeText(groups.get().sorted().joinToString("\n", postfix = "\n"))
+        output.get().asFile.writeText(coordinates.get().sorted().joinToString("\n", postfix = "\n"))
     }
 }
 
-object LibraryGroups {
+object RuntimeLibraryCoordinates {
     private val PLATFORMS = setOf("platform", "enforced-platform")
 
     fun of(root: ResolvedComponentResult): Set<String> {
         val seen = mutableSetOf<ComponentIdentifier>()
-        val groups = sortedSetOf<String>()
+        val coordinates = sortedSetOf<String>()
         val pending = ArrayDeque(listOf(root))
         while (pending.isNotEmpty()) {
             val component = pending.removeFirst()
             if (!seen.add(component.id)) continue
             val id = component.id
-            if (id is ModuleComponentIdentifier && !isPlatform(component)) groups.add(id.group)
+            if (id is ModuleComponentIdentifier && !isPlatform(component)) {
+                coordinates.add("${id.group}:${id.module}:${id.version}")
+            }
             component.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { pending.add(it.selected) }
         }
-        return groups
+        return coordinates
     }
 
     private fun isPlatform(component: ResolvedComponentResult): Boolean =
@@ -112,21 +114,21 @@ object LibraryGroups {
         }
 }
 
-class RuntimeGroupsArgument(
+class RuntimeLibrariesArgument(
     @get:Internal val file: Provider<RegularFile>,
 ) : CommandLineArgumentProvider {
-    override fun asArguments(): List<String> = listOf("-Datsassets.runtimeGroups=${file.get().asFile.absolutePath}")
+    override fun asArguments(): List<String> = listOf("-Datsassets.runtimeLibraries=${file.get().asFile.absolutePath}")
 }
 
-val runtimeGroups =
-    tasks.register<RuntimeGroups>("runtimeGroups") {
-        groups.set(
+val runtimeLibraries =
+    tasks.register<RuntimeLibraries>("runtimeLibraries") {
+        coordinates.set(
             configurations.named("releaseRuntimeClasspath").flatMap { classpath ->
                 classpath.incoming.resolutionResult.rootComponent
-                    .map { root -> LibraryGroups.of(root) }
+                    .map { root -> RuntimeLibraryCoordinates.of(root) }
             },
         )
-        output.set(layout.buildDirectory.file("licences/runtime-groups.txt"))
+        output.set(layout.buildDirectory.file("licences/runtime-libraries.txt"))
     }
 
 // 44a step 3 (CR7, spec K9, AC-61 (e)): the design token files in design/tokens/ are the source of the theme; the unit
@@ -330,9 +332,9 @@ androidComponents {
 }
 
 tasks.withType<Test>().configureEach {
-    val groupsFile = runtimeGroups.flatMap { it.output }
-    inputs.file(groupsFile).withPropertyName("runtimeGroups").withPathSensitivity(PathSensitivity.NONE)
-    jvmArgumentProviders.add(RuntimeGroupsArgument(groupsFile))
+    val librariesFile = runtimeLibraries.flatMap { it.output }
+    inputs.file(librariesFile).withPropertyName("runtimeLibraries").withPathSensitivity(PathSensitivity.NONE)
+    jvmArgumentProviders.add(RuntimeLibrariesArgument(librariesFile))
     inputs.files(fileTree(designTokens)).withPropertyName("designTokens").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree(designIcons)).withPropertyName("designIcons").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree(designFonts)).withPropertyName("designFonts").withPathSensitivity(PathSensitivity.RELATIVE)
