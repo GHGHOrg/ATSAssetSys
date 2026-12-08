@@ -5,12 +5,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import java.io.File
 
-// 41 decision 1 (CR5, AC-70): About's list kept by hand, checked against the release build's runtime libraries, which
-// the build's runtimeGroups task writes (app/build.gradle.kts). A Dependabot update that adds a library turns this red.
+// 41 decision 1 (CR5, AC-70): About's list kept by hand, checked against module libraries from the release runtime
+// classpath, which the build's runtimeLibraries task writes (app/build.gradle.kts). Non-module/file dependencies are
+// excluded. A Dependabot update that adds a library turns this red.
 class LicenceListTest {
-    private fun runtimeGroups(): Set<String> {
-        val path = System.getProperty("atsassets.runtimeGroups")
-        assertNotNull("The build passes the runtime groups' file (runtimeGroups task)", path)
+    private fun runtimeLibraries(): Set<String> {
+        val path = System.getProperty("atsassets.runtimeLibraries")
+        assertNotNull("The build passes the runtime libraries' file (runtimeLibraries task)", path)
         return File(path!!).readLines().filter { it.isNotBlank() }.toSet()
     }
 
@@ -18,9 +19,17 @@ class LicenceListTest {
 
     @Test
     fun everyGroupTheReleaseShips_isListed_andNoOther() {
-        val runtime = runtimeGroups()
+        val runtime = runtimeLibraries().map { it.substringBefore(':') }.toSet()
         assertEquals("Shipped by the release, missing from About", emptySet<String>(), runtime - listed.toSet())
         assertEquals("Listed in About, not shipped by the release", emptySet<String>(), listed.toSet() - runtime)
+    }
+
+    @Test
+    fun exactReleaseLibraries_matchTheReviewedAllowlist() {
+        val stream = javaClass.getResourceAsStream("/ac38-allowed-release-libraries.txt")
+        assertNotNull("The reviewed release library allowlist is present", stream)
+        val allowed = stream!!.bufferedReader().use { it.readLines().filter { line -> line.isNotBlank() }.toSet() }
+        assertEquals("Review every added, removed or changed release library", allowed, runtimeLibraries())
     }
 
     @Test
