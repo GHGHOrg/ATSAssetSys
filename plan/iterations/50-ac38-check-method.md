@@ -1,6 +1,6 @@
 # plan/iterations/50-ac38-check-method.md
 
-Stage: Build. Status: Approved 2026-12-08; steps 1 to 5 complete (step 4's runner proof on pull request #271, CI run 47997295990; step 5 committed as 9f20f35); step 6's review done (section 11), its fixes awaiting your approval of their commit. CR12 implementation files were started before this plan was approved and carried uncommitted from iteration 49. Agent: Copilot (steps 1 and 2, step 2 committed as bb6eebf); Claude Code from step 3's commit on (Copilot's monthly credit limit, your decision 2026-12-08; decision 7).
+Stage: Deploy. Status: Done: pull request #271 merged as 4cd471e (7 commits, bb6eebf to 6d81bea); every check green at the first attempt on both heads and on main (CI 48011989369, screen tests 48011989472, CodeQL 48011989670). Steps 1 to 6 complete (step 4's runner proof on CI run 47997295990; step 6's review in section 11: no High or Medium). The first AC-38 phone check on 1.4.1 is iteration 49's step 6. CR12 implementation files were started before this plan was approved and carried uncommitted from iteration 49. Agent: Copilot (steps 1 and 2, step 2 committed as bb6eebf); Claude Code from step 3's commit on (Copilot's monthly credit limit, your decision 2026-12-08; decision 7).
 Source: intent/intent-cr-12-ac38-check-method.md (accepted revision 2); spec/spec.md v14, C34 and AC-38 (approved).
 
 ## 1. Outcome
