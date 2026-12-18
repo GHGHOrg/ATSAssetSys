@@ -1784,6 +1784,9 @@ internal class FakeStore(
         storedInstruments = instruments.map { Instrument(it.ticker, it.assetType, verified = true) }
         storedPriceKey = null
         storedBackupState = BackupState()
+        // CR13 (51 step 10): the file's closes replace the kept ones, and the history key is deleted (section 8, step 7).
+        storedCloses = records.closes
+        storedHistoryKey = null
     }
 
     override suspend fun saveCashEntries(entries: List<CashEntry>) {

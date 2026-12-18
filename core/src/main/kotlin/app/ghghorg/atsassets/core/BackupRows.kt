@@ -22,6 +22,9 @@ internal enum class RowKind(
     LIST_VALUE("list_value"),
     SOURCE_TEXT("source_text"),
     SETTING("setting"),
+
+    // CR13 (51 step 10): version 2.
+    CLOSE("close"),
 }
 
 /** One row that passed its own rules (33a step 3), by its [line]. Portfolios are named as written; ids as written. */
@@ -123,6 +126,14 @@ internal data class SettingRecord(
     val value: String,
 ) : FileRecord
 
+/** CR13 (51 step 10): one kept close, its ticker in capitals and its value exact as written. */
+internal data class CloseRecord(
+    override val line: Int,
+    val ticker: String,
+    val date: LocalDate,
+    val value: BigDecimal,
+) : FileRecord
+
 /**
  * A row that failed its own rules, with what could still be read of it, so a row that points to it says "depends on
  * line N" (33a decision 2): its kind, a well-formed id, the portfolio named, a well-formed ticker, a known cash type.
@@ -185,6 +196,7 @@ internal object BackupRows {
             RowKind.LIST_VALUE to listOf("list", "value"),
             RowKind.SOURCE_TEXT to listOf("list", "value", "source_text"),
             RowKind.SETTING to listOf("key", "value"),
+            RowKind.CLOSE to listOf("ticker", "date", "value"),
         )
 
     private val MAY: Map<RowKind, List<String>> =
@@ -204,15 +216,20 @@ internal object BackupRows {
     private val TICKER = Regex("[A-Z0-9.-]{1,12}")
     private const val AMOUNT_DECIMALS = 2
 
+    // CR13 (51 step 10): the first format version with the `close` row.
+    private const val CLOSE_VERSION = 2
+
+    /** [version] is the file's format version (CR13, 51 step 10): a row type of a later version is refused. */
     fun parse(
         rows: List<FileRow>,
         priceSources: Set<String>,
+        version: Int,
     ): ParsedRows {
         val records = ArrayList<FileRecord>()
         val failed = ArrayList<FailedRow>()
         val errors = ArrayList<RestoreError>()
         rows.forEachIndexed { index, row ->
-            val checked = Row(row, first = index == 0, priceSources)
+            val checked = Row(row, first = index == 0, priceSources, version)
             val record = checked.record()
             if (checked.errors.isEmpty() && record != null) {
                 records.add(record)
@@ -229,6 +246,7 @@ internal object BackupRows {
         val row: FileRow,
         val first: Boolean,
         val priceSources: Set<String>,
+        val version: Int,
     ) {
         val errors = ArrayList<RestoreError>(row.errors)
         val kind: RowKind? = RowKind.entries.firstOrNull { it.word == row["row_type"].lowercase(Locale.ROOT) }
@@ -245,6 +263,8 @@ internal object BackupRows {
             if (errors.isNotEmpty()) return null
             val kind = kind ?: return null.also { rowTypeError() }
             if (kind == RowKind.FORMAT && !first) return null.also { error("row_type", RestoreReason.FormatNotFirst) }
+            // CR13 (51 step 10): the `close` row is version 2's (section 8).
+            if (kind == RowKind.CLOSE && version < CLOSE_VERSION) return null.also { error("row_type", RestoreReason.CloseInVersion1) }
             cellsError(kind)
             val record = typed(kind)
             return if (errors.isEmpty()) record else null
@@ -286,6 +306,26 @@ internal object BackupRows {
             RowKind.LIST_VALUE -> list()?.let { ListValueRecord(row.line, it, row["value"]) }
             RowKind.SOURCE_TEXT -> list()?.let { SourceTextRecord(row.line, it, row["value"], row["source_text"]) }
             RowKind.SETTING -> setting()
+            RowKind.CLOSE -> close()
+        }
+
+        // CR13 (51 step 10; section 8, the `close` row): a ticker, a date, and a number above 0 with up to 8 decimals.
+        private fun close(): FileRecord? {
+            val ticker = holding("ticker")
+            val date = date()
+            val value = closeValue()
+            if (ticker == null || date == null || value == null) return null
+            return CloseRecord(row.line, ticker, date, value)
+        }
+
+        private fun closeValue(): BigDecimal? {
+            val text = row["value"]
+            if (text.isEmpty()) return null
+            val match = NUMBER.matchEntire(text) ?: return null.also { error("value", RestoreReason.NumberForm) }
+            val value = BigDecimal(text)
+            if (match.groupValues[1] == "-" || value.signum() == 0) return null.also { error("value", RestoreReason.CloseNotPositive) }
+            if (match.groupValues[3].length > DailyCloses.DECIMALS) return null.also { error("value", RestoreReason.CloseTooManyDecimals) }
+            return value
         }
 
         private fun portfolio(): FileRecord? {

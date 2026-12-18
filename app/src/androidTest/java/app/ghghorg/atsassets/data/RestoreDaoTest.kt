@@ -59,8 +59,11 @@ class RestoreDaoTest {
         val seq = instruments.loadListValues().single().seq
         instruments.insertSourceText(SourceTextRow(list = "SECTOR", valueSeq = seq, text = "Old text"))
         instruments.upsertOverride(ClassOverrideRow("old", "OLDCO", "SECTOR", seq))
-        val settings = SettingsRow(autoLock = "EVERY_LEAVE", priceKey = "oldkey1", lastBackupAt = 1_700_000_000_000L, backupUnfinished = true)
+        val settings =
+            SettingsRow(autoLock = "EVERY_LEAVE", priceKey = "oldkey1", lastBackupAt = 1_700_000_000_000L, backupUnfinished = true, historyKey = "oldhist1")
         database.settingsDao().upsert(settings)
+        // CR13 (51 step 10): a kept close.
+        database.closeDao().insertNew(listOf(CloseRow("OLDCO", "2025-01-02", "12.5")))
     }
 
     private val newRows =
@@ -79,6 +82,7 @@ class RestoreDaoTest {
             sourceTexts = listOf(SourceTextRow(1L, "SECTOR", 1L, "Information Technology")),
             overrides = listOf(ClassOverrideRow("new", "AAPL", "GEOGRAPHY", 2L)),
             settings = SettingsRow(autoLock = "IDLE_5_MIN", tabOrder = "overall;portfolios;cash;more"),
+            closes = listOf(CloseRow("AAPL", "2026-01-02", "105"), CloseRow("AAPL", "2026-01-05", "106.25")),
         )
 
     // A snapshot of every table.
@@ -93,10 +97,11 @@ class RestoreDaoTest {
         database.instrumentDao().loadSourceTexts(),
         database.instrumentDao().loadOverrides(),
         database.settingsDao().load(),
+        database.closeDao().loadAll(),
     )
 
     // Decision 4: everything stored goes, the price key and the backup moment with it (decision 1); exactly the file's
-    // rows are there afterwards.
+    // rows are there afterwards. CR13 (51 step 10): the kept closes and the history key too; the file's closes come in.
     @Test
     fun aRestore_leavesExactlyItsRows() = runBlocking {
         fillOld()
@@ -113,9 +118,11 @@ class RestoreDaoTest {
                 newRows.sourceTexts,
                 newRows.overrides,
                 newRows.settings,
+                newRows.closes,
             ),
             everything(),
         )
+        assertEquals(null, database.settingsDao().load()!!.historyKey)
     }
 
     // On an empty store too (a fresh install).
@@ -159,6 +166,7 @@ class RestoreDaoTest {
                 sourceTexts = newRows.sourceTexts,
                 overrides = newRows.overrides,
                 settings = newRows.settings,
+                closes = newRows.closes,
             )
         try {
             database.restoreDao().replaceAll(twice)

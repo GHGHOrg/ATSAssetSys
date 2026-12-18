@@ -3752,6 +3752,8 @@ class AppViewModel(
             autoLock = opened.loadAutoLock(),
             tabOrder = opened.loadTabOrder(),
             priceSource = priceSource.backupName,
+            // CR13 (51 step 10; AC-80): every kept close, as `close` rows of format 2.
+            closes = opened.loadCloses(),
         )
     }
 

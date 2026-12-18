@@ -126,6 +126,12 @@ enum class RestoreText {
     SETTING_KEY_TWICE,
     TAB_ORDER_NOT_EACH_ONCE,
 
+    // CR13 (51 step 10): the `close` row.
+    CLOSE_IN_VERSION_1,
+    CLOSE_NOT_POSITIVE,
+    CLOSE_TOO_MANY_DECIMALS,
+    DUPLICATE_CLOSE,
+
     // Rules (4.1 to 4.6) and the dependent rows.
     CASH_NEGATIVE,
     SHARES_NEGATIVE,
@@ -426,6 +432,10 @@ object Restores {
         is RestoreReason.ListValueMatchesRememberedText -> words(RestoreText.LIST_VALUE_MATCHES_REMEMBERED_TEXT, count(reason.line))
         RestoreReason.RememberedTextValueNotOnList -> words(RestoreText.REMEMBERED_TEXT_VALUE_NOT_ON_LIST)
         is RestoreReason.SettingKeyTwice -> words(RestoreText.SETTING_KEY_TWICE, count(reason.line))
+        RestoreReason.CloseInVersion1 -> words(RestoreText.CLOSE_IN_VERSION_1)
+        RestoreReason.CloseNotPositive -> words(RestoreText.CLOSE_NOT_POSITIVE)
+        RestoreReason.CloseTooManyDecimals -> words(RestoreText.CLOSE_TOO_MANY_DECIMALS)
+        is RestoreReason.DuplicateClose -> words(RestoreText.DUPLICATE_CLOSE, count(reason.line))
         is RestoreReason.CashNegative -> words(RestoreText.CASH_NEGATIVE, reason.date.toString(), Money.format(reason.shortfallCents))
         is RestoreReason.SharesNegative -> words(RestoreText.SHARES_NEGATIVE, reason.date.toString())
         is RestoreReason.SellMoreThanHeld -> words(RestoreText.SELL_MORE_THAN_HELD, reason.date.toString(), shares(reason.held))

@@ -10,6 +10,7 @@ import app.ghghorg.atsassets.core.BackupState
 import app.ghghorg.atsassets.core.CashEntry
 import app.ghghorg.atsassets.core.CashType
 import app.ghghorg.atsassets.core.ClassLists
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Portfolio
 import app.ghghorg.atsassets.core.Tab
@@ -115,8 +116,28 @@ class BackupFlowTest {
                 store.storedAutoLock ?: AutoLock.EVERY_LEAVE,
                 store.storedTabOrder ?: TabOrder.DEFAULT,
                 "testsource",
+                store.storedCloses,
             )
         return (BackupFile.write(records) as BackupResult.Written).text
+    }
+
+    // CR13 (51 step 10; AC-80): the export writes format 2 and one `close` row per kept close.
+    @Test
+    fun theFile_holdsEveryKeptClose() {
+        val store = store()
+        store.storedCloses =
+            listOf(
+                DailyClose("AAPL", LocalDate.parse("2026-01-02"), BigDecimal("105")),
+                DailyClose("AAPL", LocalDate.parse("2026-01-05"), BigDecimal("106.25")),
+            )
+        val vm = onBackup(store)
+        val target = FakeTarget()
+        vm.beginBackup()
+        vm.onBackupPlace(target)
+        assertEquals(fileOf(store), target.text)
+        assertTrue(target.text!!.contains("format,,,,,,,,,,,,,,,,,2,\n"))
+        assertTrue(target.text!!.contains("close,,,2026-01-02,AAPL,,,,,,,,,,,,,105,\n"))
+        assertTrue(target.text!!.contains("close,,,2026-01-05,AAPL,,,,,,,,,,,,,106.25,\n"))
     }
 
     @Test

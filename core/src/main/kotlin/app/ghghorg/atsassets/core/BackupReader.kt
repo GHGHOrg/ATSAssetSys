@@ -27,11 +27,13 @@ internal sealed interface FileRead {
 
     /**
      * The rows after the header, the `format` row first, all-empty rows left out; [columnOrder] is each column's place in
-     * the file's header, for the report's order within a line (33a decision 4).
+     * the file's header, for the report's order within a line (33a decision 4). CR13 (51 step 10): [version], the file's
+     * format version, one this app reads.
      */
     data class Read(
         val rows: List<FileRow>,
         val columnOrder: Map<String, Int>,
+        val version: Int,
     ) : FileRead
 }
 
@@ -56,7 +58,7 @@ internal object BackupReader {
         if (headerErrors.isNotEmpty()) return FileRead.Refused(headerErrors)
         val rows = data.map { row(it, positions, header.cells.size) }
         formatRefusal(rows.firstOrNull())?.let { return refused(it) }
-        return FileRead.Read(rows, positions)
+        return FileRead.Read(rows, positions, BigInteger(rows.first()[VALUE]).toInt())
     }
 
     private fun refused(error: RestoreError): FileRead = FileRead.Refused(listOf(error))
@@ -192,15 +194,15 @@ internal object BackupReader {
     }
 
     // Section 8, format version: the first row after the header is the `format` row, its version a whole number this app
-    // reads; a leading zero is the same number.
+    // reads (CR13: 1 or 2); a leading zero is the same number.
     private fun formatRefusal(first: FileRow?): RestoreError? {
         if (first == null) return RestoreError(null, null, RestoreReason.NoFormatRow)
         if (first[ROW_TYPE].lowercase(Locale.ROOT) != "format") return RestoreError(first.line, ROW_TYPE, RestoreReason.NoFormatRow)
         val version = first[VALUE]
         if (!WHOLE.matches(version)) return RestoreError(first.line, VALUE, RestoreReason.VersionNotWhole)
-        if (BigInteger(version) != BigInteger.valueOf(BackupFile.FORMAT_VERSION.toLong())) {
-            return RestoreError(first.line, VALUE, RestoreReason.VersionUnknown(version))
-        }
+        val number = BigInteger(version)
+        val readable = BigInteger.valueOf(BackupFile.FIRST_FORMAT_VERSION.toLong())..BigInteger.valueOf(BackupFile.FORMAT_VERSION.toLong())
+        if (number !in readable) return RestoreError(first.line, VALUE, RestoreReason.VersionUnknown(version))
         return null
     }
 }

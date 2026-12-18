@@ -8,6 +8,7 @@ import app.ghghorg.atsassets.core.CashType
 import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.Instrument
@@ -101,6 +102,20 @@ class RestoreRowsTest {
         assertNull(settings.priceKey)
         assertNull(settings.lastBackupAt)
         assertNull(settings.backupUnfinished)
+        // CR13 (51 step 10; section 8, step 7): no history key either; it is entered again after a restore.
+        assertNull(settings.historyKey)
+    }
+
+    // CR13 (51 step 10; section 8, step 7): the file's closes replace the kept ones, each exact as in the file.
+    @Test
+    fun theFilesCloses_becomeTheirRows() {
+        val closes = listOf(DailyClose("AAPL", day, BigDecimal("105")), DailyClose("ORLY", LocalDate.parse("2025-06-10"), BigDecimal("91.71")))
+        assertEquals(
+            listOf(CloseRow("AAPL", "2026-01-02", "105"), CloseRow("ORLY", "2025-06-10", "91.71")),
+            restoreRows(records.copy(closes = closes), emptyList()).closes,
+        )
+        // A version 1 file has none.
+        assertEquals(emptyList<CloseRow>(), restoreRows(records, emptyList()).closes)
     }
 
     @Test

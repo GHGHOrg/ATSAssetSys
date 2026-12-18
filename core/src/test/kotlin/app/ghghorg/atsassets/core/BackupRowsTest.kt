@@ -18,9 +18,65 @@ class BackupRowsTest {
 
     private val format = row("row_type" to "format", "value" to "1")
 
-    private fun parse(vararg lines: String): ParsedRows {
-        val read = BackupReader.read(("$header\n$format\n" + lines.joinToString("\n")).toByteArray(Charsets.UTF_8)) as FileRead.Read
-        return BackupRows.parse(read.rows, setOf("finnhub"))
+    private fun parse(vararg lines: String): ParsedRows = parseIn("1", *lines)
+
+    // CR13 (51 step 10): a file of [version], its rows read under that version's rules.
+    private fun parseIn(
+        version: String,
+        vararg lines: String,
+    ): ParsedRows {
+        val first = row("row_type" to "format", "value" to version)
+        val read = BackupReader.read(("$header\n$first\n" + lines.joinToString("\n")).toByteArray(Charsets.UTF_8)) as FileRead.Read
+        return BackupRows.parse(read.rows, setOf("finnhub"), read.version)
+    }
+
+    private fun close(vararg cells: Pair<String, String>): String {
+        val base = mapOf("row_type" to "close", "date" to "2025-06-10", "ticker" to "ORLY", "value" to "91.71")
+        return row(*(base + cells.toMap()).toList().toTypedArray())
+    }
+
+    // CR13 (51 step 10; section 8, the `close` row): one kept close, its ticker read as a ticker, its value exact.
+    @Test
+    fun aCloseRow_inAVersion2File_isAClose() {
+        val parsed = parseIn("2", close(), close("ticker" to " orly ", "date" to "2025-06-09", "value" to "1348.10000000"))
+        assertEquals(emptyList<RestoreError>(), parsed.errors)
+        assertEquals(
+            listOf(
+                CloseRecord(3, "ORLY", LocalDate.of(2025, 6, 10), BigDecimal("91.71")),
+                CloseRecord(4, "ORLY", LocalDate.of(2025, 6, 9), BigDecimal("1348.10000000")),
+            ),
+            parsed.records,
+        )
+    }
+
+    // Section 8: a `close` row in a version 1 file is refused; it is a row type of version 2.
+    @Test
+    fun aCloseRow_inAVersion1File_isRefused() {
+        assertEquals(error("row_type", RestoreReason.CloseInVersion1), errors(close()))
+    }
+
+    // Section 8: a close value of 0 or less, or with more than 8 decimals, is refused; the value is a number.
+    @Test
+    fun aCloseValue_isANumberAbove0_withUpTo8Decimals() {
+        fun closeErrors(value: String): List<RestoreError> = parseIn("2", close("value" to value)).errors
+        assertEquals(error("value", RestoreReason.CloseNotPositive), closeErrors("0"))
+        assertEquals(error("value", RestoreReason.CloseNotPositive), closeErrors("0.00"))
+        assertEquals(error("value", RestoreReason.CloseNotPositive), closeErrors("-91.71"))
+        assertEquals(error("value", RestoreReason.CloseTooManyDecimals), closeErrors("91.123456789"))
+        assertEquals(error("value", RestoreReason.NumberForm), closeErrors("9.171E1"))
+        assertEquals(error("value", RestoreReason.NumberForm), closeErrors("$91.71"))
+        assertEquals(emptyList<RestoreError>(), closeErrors("0.00000001"))
+    }
+
+    // The ticker, the date and the value are needed, and the other cells are empty, as for every row type.
+    @Test
+    fun aCloseRow_needsItsThreeCells_andNoOther() {
+        assertEquals(error("date", RestoreReason.ValueMissing), parseIn("2", close("date" to "")).errors)
+        assertEquals(error("ticker", RestoreReason.ValueMissing), parseIn("2", close("ticker" to "")).errors)
+        assertEquals(error("value", RestoreReason.ValueMissing), parseIn("2", close("value" to "")).errors)
+        assertEquals(error("portfolio", RestoreReason.CellNotUsed), parseIn("2", close("portfolio" to "Main")).errors)
+        assertEquals(error("date", RestoreReason.DateNotReal), parseIn("2", close("date" to "2025-02-30")).errors)
+        assertEquals(error("ticker", RestoreReason.TickerBadCharacters), parseIn("2", close("ticker" to "OR LY")).errors)
     }
 
     /** The errors of one row, which is line 3. */
@@ -70,7 +126,7 @@ class BackupRowsTest {
     @Test
     fun theSampleFile_givesARecordForEveryRow() {
         val read = BackupReader.read(File("../spec/example-backup.csv").readBytes()) as FileRead.Read
-        val parsed = BackupRows.parse(read.rows, setOf("finnhub"))
+        val parsed = BackupRows.parse(read.rows, setOf("finnhub"), read.version)
         assertEquals(emptyList<RestoreError>(), parsed.errors)
         assertEquals(23, parsed.records.size)
         assertEquals((3..25).toList(), parsed.records.map { it.line })
@@ -127,7 +183,7 @@ class BackupRowsTest {
     fun aSecondFormatRow_isNotFirst() {
         assertEquals(error("row_type", RestoreReason.FormatNotFirst), errors(format))
         val withNote = BackupReader.read("$header\n${row("row_type" to "format", "value" to "1", "note" to "x")}\n".toByteArray()) as FileRead.Read
-        assertEquals(listOf(RestoreError(2, "note", RestoreReason.CellNotUsed)), BackupRows.parse(withNote.rows, emptySet()).errors)
+        assertEquals(listOf(RestoreError(2, "note", RestoreReason.CellNotUsed)), BackupRows.parse(withNote.rows, emptySet(), withNote.version).errors)
     }
 
     // Dates and numbers.

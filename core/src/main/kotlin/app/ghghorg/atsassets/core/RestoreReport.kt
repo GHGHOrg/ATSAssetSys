@@ -133,6 +133,15 @@ sealed interface RestoreReason {
 
     data object TabOrderNotEachOnce : RestoreReason
 
+    // CR13 (51 step 10): the `close` row of version 2.
+
+    /** A `close` row in a version 1 file. */
+    data object CloseInVersion1 : RestoreReason
+
+    data object CloseNotPositive : RestoreReason
+
+    data object CloseTooManyDecimals : RestoreReason
+
     // Between rows and in the replay (33a step 4). A [line] names the other row.
 
     /** The id is already used on [line], compared ignoring case (one id space, section 8). */
@@ -254,6 +263,11 @@ sealed interface RestoreReason {
     data object RememberedTextValueNotOnList : RestoreReason
 
     data class SettingKeyTwice(
+        val line: Int,
+    ) : RestoreReason
+
+    /** CR13 (51 step 10): a close for the same ticker and date is already on [line]. */
+    data class DuplicateClose(
         val line: Int,
     ) : RestoreReason
 

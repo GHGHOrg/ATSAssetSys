@@ -801,6 +801,11 @@
     <string name="restore_setting_value_unknown">the value is not one this setting takes.</string>
     <string name="restore_setting_key_twice">this setting is already on line %1$s.</string>
     <string name="restore_tab_order_not_each_once">the tab order names each of more, cash, portfolios and overall once.</string>
+    <!-- Iteration 51 (CR13; section 8, the close row): proposed (D9), approved on the phone in step 15. -->
+    <string name="restore_close_in_version_1">a close row needs a file of version 2 or later.</string>
+    <string name="restore_close_not_positive">a close of 0 or less is not allowed.</string>
+    <string name="restore_close_too_many_decimals">a close has at most 8 decimals.</string>
+    <string name="restore_duplicate_close">this ticker already has a close for this date on line %1$s.</string>
     <string name="restore_cash_negative">cash would be negative on %1$s ET by %2$s.</string>
     <string name="restore_shares_negative">shares would go below 0 on %1$s ET.</string>
     <string name="restore_sell_more_than_held">the portfolio holds only %2$s of this ticker on %1$s ET.</string>

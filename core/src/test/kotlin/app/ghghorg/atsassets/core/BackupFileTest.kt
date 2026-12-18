@@ -164,7 +164,8 @@ class BackupFileTest {
             lists: ClassLists = ClassLists(),
             autoLock: AutoLock = AutoLock.EVERY_LEAVE,
             tabOrder: TabOrder = TabOrder.DEFAULT,
-        ): BackupRecords = BackupRecords(cash, portfolios, transactions, hidden, overrides, lists, autoLock, tabOrder, "finnhub")
+            closes: List<DailyClose> = emptyList(),
+        ): BackupRecords = BackupRecords(cash, portfolios, transactions, hidden, overrides, lists, autoLock, tabOrder, "finnhub", closes)
     }
 
     private fun textOf(records: BackupRecords): String = (BackupFile.write(records) as BackupResult.Written).text
@@ -223,7 +224,8 @@ class BackupFileTest {
         val expected =
             listOf(
                 header,
-                "format,,,,,,,,,,,,,,,,,1,",
+                // CR13 (51 step 10): format 2 since the `close` row.
+                "format,,,,,,,,,,,,,,,,,2,",
                 "setting,,,,,,,,,,,,,,,,auto_lock,5_min,",
                 "setting,,,,,,,,,,,,,,,,price_source,finnhub,",
                 "setting,,,,,,,,,,,,,,,,tab_order,overall;portfolios;cash;more,",
@@ -252,16 +254,58 @@ class BackupFileTest {
         assertEquals(expected.joinToString("\n", postfix = "\n"), textOf(sample()))
     }
 
-    // Every row of spec/example-backup.csv that carries no id (the header, the format row, the settings, portfolios,
-    // list values, the remembered text, the hidden row and the override) is written exactly as the sample has it.
+    // Every row of spec/example-backup.csv that carries no id (the header, the settings, portfolios, list values, the
+    // remembered text, the hidden row and the override) is written exactly as the sample has it. The sample is a version
+    // 1 file and stays one (AC-80); the format row written is version 2 since CR13 (51 step 10).
     @Test
     fun sampleRecords_theSpecSamplesRowsWithoutIds_areWrittenTheSame() {
         val written = linesOf(sample())
         val sampleFile = File("../spec/example-backup.csv").readLines().filter { it.isNotBlank() }
-        val kinds = listOf("row_type,", "format,", "setting,", "portfolio,", "list_value,", "source_text,", "hidden,", "override,")
+        val kinds = listOf("row_type,", "setting,", "portfolio,", "list_value,", "source_text,", "hidden,", "override,")
         val expected = sampleFile.filter { line -> kinds.any { line.startsWith(it) } }
-        assertEquals(13, expected.size)
+        assertEquals(12, expected.size)
         for (line in expected) assertTrue("missing: $line", line in written)
+        assertTrue(sampleFile.contains("format,,,,,,,,,,,,,,,,,1,"))
+        assertEquals("format,,,,,,,,,,,,,,,,,2,", written[1])
+    }
+
+    // CR13 (51 step 10; section 8, the `close` row): each kept close after the state rows, by ticker, then date, its
+    // value exact as kept (4.10).
+    @Test
+    fun theCloses_areWrittenLast_byTickerThenDate_exactly() {
+        val closes =
+            listOf(
+                DailyClose("ORLY", LocalDate.parse("2025-06-10"), BigDecimal("91.71")),
+                DailyClose("AAPL", LocalDate.parse("2026-12-08"), BigDecimal("354.05")),
+                DailyClose("AAPL", LocalDate.parse("2026-12-07"), BigDecimal("349.46")),
+                DailyClose("TINY", LocalDate.parse("2026-01-02"), BigDecimal("0.00000001")),
+            )
+        val written = linesOf(sample().copy(closes = closes))
+        assertEquals(
+            listOf(
+                "close,,,2026-12-07,AAPL,,,,,,,,,,,,,349.46,",
+                "close,,,2026-12-08,AAPL,,,,,,,,,,,,,354.05,",
+                "close,,,2025-06-10,ORLY,,,,,,,,,,,,,91.71,",
+                "close,,,2026-01-02,TINY,,,,,,,,,,,,,0.00000001,",
+            ),
+            written.takeLast(4),
+        )
+        assertTrue(written[written.size - 5].startsWith("override,"))
+    }
+
+    // AC-80: an export restores with every close it holds.
+    @Test
+    fun theCloses_comeBackThroughTheCheck() {
+        val closes =
+            listOf(
+                DailyClose("AAPL", LocalDate.parse("2026-01-02"), BigDecimal("105")),
+                DailyClose("AAPL", LocalDate.parse("2026-01-05"), BigDecimal("106.25")),
+                DailyClose("OLDCO", LocalDate.parse("2026-02-10"), BigDecimal("2")),
+            )
+        var made = 0
+        val context = RestoreContext({ "id-${++made}" }, setOf("finnhub"), "finnhub") { _, _ -> "note" }
+        val passed = BackupCheck.check(textOf(sample().copy(closes = closes)).toByteArray(), context) as RestoreCheck.Passed
+        assertEquals(closes, passed.records.closes)
     }
 
     @Test
