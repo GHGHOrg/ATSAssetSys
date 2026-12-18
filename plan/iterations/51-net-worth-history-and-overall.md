@@ -20,7 +20,7 @@ Your app is the signed release 2.0.0. Net Worth (Total) shows your net worth ove
 ## 3. Out of scope
 - Other performance figures (a return without deposits and withdrawals, C11; spec section 10).
 - A paid history plan, or a second history source for the days before 2024-12-18 (C36, your A).
-- The price key's behaviour after a restore (a restore deletes the stored key while the running session keeps using it; found in Design, 2026-12-18): recorded as a new open item in step 1, not changed here.
+- The price key after a restore: no change. Design's reading (2026-12-18) that the running session keeps using a deleted key was wrong; step 1 found that the restore's `readAll` loads the key again (AppViewModel.kt:1477), finds none and calls `useKey(null)`, so the key is gone from the store and the session together, as spec v15 section 8 says. No open item (step 1 record).
 - Open items 48 and 69, except a screen this iteration changes anyway; the lifecycle 2.11.1 lint notice (no Dependabot pull request).
 
 ## 4. Analysis (2026-12-18, by reading the code)
@@ -42,12 +42,12 @@ Your app is the signed release 2.0.0. Net Worth (Total) shows your net worth ove
 - app/ ui/: AppViewModel.kt; BackupModel.kt (the time); the net worth card's model and composable (the unrealized line); AllocationModel or AppState (Sector first); a new NetWorthHistoryModel.kt (builder: points, the range in view, the tapped day, the month-end rows, the spoken sentence) and a new NetWorthChart composable (Compose Canvas, gestures); NetWorthScreen; the Settings key entry for the history key; strings.xml.
 - app/build.gradle.kts: versionCode 60, versionName 2.0.0.
 - Tests: unit tests for core, MassiveSource (the spike's answers as fixtures: AAPL's two timestamp forms, ORLY's split), the history fetch, RowMapping, the backup round trip and the models; ViewModel wiring tests; MigrationFrom16Test (androidTest); screen tests (AC-61).
-- Documents: this file; plan.md (sections 2, 4, 11 and 12); plan/open-items.md (the new item); CLAUDE.md (lint line, versions, the uid line if it changes) and its Copilot copy; spec/example-backup.csv and spec/example-backup-expected.md only if a format 2 sample is needed (my reading: the version 1 sample stays valid, AC-80).
+- Documents: this file; plan.md (sections 2, 4, 11 and 12); plan/open-items.md (item 43 if step 5 passes); CLAUDE.md (lint line, versions, the uid line if it changes) and its Copilot copy; spec/example-backup.csv and spec/example-backup-expected.md only if a format 2 sample is needed (my reading: the version 1 sample stays valid, AC-80).
 
 ## 6. Order of work
 Each build step ends with spotlessCheck, build, tests and lint, all with --rerun-tasks, plus `:app:compileDebugAndroidTestKotlin`, and the report. Then I stop. Tests first and shown red for every behaviour step. Branch iter-51-net-worth-history-and-overall; two pull requests (the version raise merged first, so the tag sits on main's merge commit; then the release records; CLAUDE.md section 6).
 Pull request 1 (the build and the version raise):
-1. This file and the plan.md lines (section 2, row 51, section 11, the change log); the open item for the price key after a restore. Baseline run: test total and `@Test` lines in androidTest.
+1. This file and the plan.md lines (section 2, row 51, section 11, the change log); the price key after a restore checked (section 3: no open item needed). Baseline run: test total and `@Test` lines in androidTest.
 2. Dependabot, the two green ones: #277 Gradle wrapper 9.9.4 and #275 KSP 2.3.15, applied here (not merged from their branches). Full run; the debug APK's dex compared with step 1's.
 3. Dependabot #273, the kotlin group (Kotlin 2.4.21 to 2.5.0, the JVM and Compose plugins): LicenceListTest red first as on #273's run, then each changed line of the allowed list reviewed for analytics, crash reporting and networking and named in the commit (CLAUDE.md, LicenceListTest pitfall).
 4. Dependabot #274, androidx.biometric 1.1.0 to 1.4.0: its release notes looked up first (a web fetch, shown to you before; the lock is security code), then as step 3. The lock flows rechecked on the phone in step 15.
@@ -107,4 +107,5 @@ Proposed in the steps that add it, approved on the phone in step 15: the card's 
 
 ## 13. Status and notes
 - Draft 2026-12-18.
-- Approved 2026-12-18 (your "iteration 51 approved").
+- Approved 2026-12-18 (your "iteration 51 approved"); committed as e1bfbac.
+- Step 1 (2026-12-18): the price key after a restore checked in the code (section 3): no open item. Baseline, all with --rerun-tasks, green in 2 m 51 s: core 589 tests (1 skipped), app debug 1,082, app release 1; 272 `@Test` lines in androidTest; the debug APK 49,368,244 bytes, 12 dex files (classes.dex 18,999,244, classes11.dex 13,868,224, classes8.dex 2,882,004). Lint 8 findings: the 7 listed and a new GradleDependency for androidx.core:core-ktx 1.19.1 (1.20.0 available; lint's index, no Dependabot pull request; listed in CLAUDE.md, not updated here).
