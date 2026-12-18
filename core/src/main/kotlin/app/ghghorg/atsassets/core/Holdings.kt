@@ -51,6 +51,13 @@ internal data class Place(
 
 internal val Transaction.place: Place get() = Place(date, enteredSeq)
 
+/** 51 step 9: one entry's change to a holding's units and cost, at its [place] (Ledger.unitChanges). */
+internal class UnitChange(
+    val place: Place,
+    val units: Fraction,
+    val cost: Fraction,
+)
+
 /** Where a lot would go below 0 (4.1): the place, the lot's buy id and what it would hold there, in that place's units. */
 internal data class Shortfall(
     val place: Place,
@@ -201,6 +208,46 @@ internal class Ledger(
                 cost = lots.fold(Fraction.ZERO) { sum, lot -> sum + lot.cost },
             )
         }.sortedWith(compareBy<Holding>({ it.portfolioId }, { it.ticker }))
+
+    /**
+     * CR13 (51 step 9): [holding]'s shares and cost as running sums, for net worth on every past day. With P(p) the product
+     * of the holding's split factors placed at or before p, [quantityAt] is P(at) × U, where U sums one fixed amount per
+     * entry placed up to at: its buy adds boughtQuantity / P(buy), a sell from it takes quantity / P(sell), that sell's
+     * reversal gives it back, and the buy's own reversal takes boughtQuantity / P(buy); and a lot's cost in [lots] is its
+     * total × U × P(buy) / boughtQuantity. So each entry is one [UnitChange] of units and cost, in the 4.1 order, and the
+     * shares at a place are [splitProduct] there × the units summed up to it: exactly [holdings]' figures (shown on every
+     * day by NetWorthHistoryTest). Null when a factor is not above 0 or a buy has no quantity; the caller then replays.
+     */
+    fun unitChanges(holding: Pair<String, String>): List<UnitChange>? {
+        val splits = stepsOf(holding.first, holding.second)
+        if (!splits.positive) return null
+        val changes = ArrayList<UnitChange>()
+        for (buy in ofHolding[holding].orEmpty()) {
+            if (buy.type != TransactionType.BUY) continue
+            val units = buy.boughtQuantity / splits.product(buy.place)
+            if (units.signum() <= 0) return null
+            val total = Fraction.ofCents(buy.totalCents)
+            val perUnit = total / units
+            changes += UnitChange(buy.place, units, total)
+            val touched = touches[buy.id] ?: continue
+            for (sell in touched.sells) {
+                val taken = sell.quantity / splits.product(sell.anchor)
+                changes += UnitChange(sell.place, Fraction.ZERO - taken, Fraction.ZERO - perUnit * taken)
+            }
+            for (back in touched.sellReversals) {
+                val given = back.quantity / splits.product(back.anchor)
+                changes += UnitChange(back.place, given, perUnit * given)
+            }
+            for (place in touched.reversals) changes += UnitChange(place, Fraction.ZERO - units, Fraction.ZERO - total)
+        }
+        return changes.sortedBy { it.place }
+    }
+
+    /** 51 step 9: [holding]'s split product at [place] (P in [unitChanges]); only for a holding [unitChanges] gave changes for. */
+    fun splitProduct(
+        holding: Pair<String, String>,
+        place: Place,
+    ): Fraction = stepsOf(holding.first, holding.second).product(place)
 
     private fun stepsOf(
         portfolioId: String,
@@ -355,6 +402,9 @@ internal class Ledger(
 
         /** Every factor is above 0: a split never changes a lot's sign. */
         val positive: Boolean get() = running != null
+
+        /** 51 step 9: the product of the factors placed at or before [place]; only while [positive]. */
+        fun product(place: Place): Fraction = running!![countUpTo(place)]
 
         fun factor(
             after: Place,
