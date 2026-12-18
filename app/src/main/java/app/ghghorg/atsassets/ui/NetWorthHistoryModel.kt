@@ -87,6 +87,37 @@ data class NetWorthHistoryModel(
     val monthEnds: List<MonthEndRowModel>,
 )
 
+/**
+ * Where the chart's dates go (51 step 15, phone check 12; your A of 2026-12-19): level under the plot while they fit side
+ * by side with a gap, each placed as drawn (the first from the left edge, the last up to the right edge, the others
+ * centred on their point); tilted 45 degrees, each ending at its point, when they would touch, as at the largest font.
+ * Sizes in pixels; only for drawing.
+ */
+object ChartDateLayout {
+    private const val SIN_45 = 0.70710677f
+
+    /** True when dates of [widths], at [ats] (shares of [plotWidth]), fit level with [gap] between two of them. */
+    fun fitsLevel(
+        widths: List<Float>,
+        ats: List<Float>,
+        plotWidth: Float,
+        gap: Float,
+    ): Boolean {
+        if (widths.any { it > plotWidth }) return false
+        val starts = widths.indices.map { (ats[it] * plotWidth - widths[it] * ats[it]).coerceIn(0f, plotWidth - widths[it]) }
+        return (1 until widths.size).all { starts[it - 1] + widths[it - 1] + gap <= starts[it] }
+    }
+
+    /** The height a date of [width] and [height] needs below the axis when tilted 45 degrees. */
+    fun tiltedHeight(
+        width: Float,
+        height: Float,
+    ): Float = (width + height) * SIN_45
+
+    /** How far left of its point a tilted date of [width] reaches. */
+    fun tiltedReach(width: Float): Float = width * SIN_45
+}
+
 /** The range in view and the gestures that move it (view 2; your decision of 2026-12-18: by finger only). */
 object ChartViews {
     /** The last 3 months with [today] at the right edge, or the whole range from [first] when it is shorter. */

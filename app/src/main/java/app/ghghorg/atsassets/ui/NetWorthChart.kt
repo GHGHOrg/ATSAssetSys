@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,15 +24,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import app.ghghorg.atsassets.R
 import app.ghghorg.atsassets.ui.design.AtsCard
 import app.ghghorg.atsassets.ui.design.AtsRowDivider
@@ -94,8 +98,6 @@ private fun Chart(
     val amounts = model.amounts.map { measurer.measure(it.text, labelStyle) }
     val dates = model.dates.map { measurer.measure(it.text, labelStyle) }
     val gap = with(density) { tokenDp("spaceGap").toPx() }
-    // The plot starts right of the widest amount; the gestures and taps are shares of the plot's width.
-    val left = (amounts.maxOfOrNull { it.size.width } ?: 0) + gap
     val spoken =
         stringResource(
             R.string.net_worth_history_spoken,
@@ -106,14 +108,49 @@ private fun Chart(
             model.spoken.highest,
             model.spoken.lowest,
         ).let { if (model.spoken.someAtCost) stringResource(R.string.net_worth_history_spoken_at_cost, it) else it }
-    val onDrag by rememberUpdatedState(actions.onDrag)
-    val onZoom by rememberUpdatedState(actions.onZoom)
-    val onTap by rememberUpdatedState(actions.onTap)
     val height = tokenDp("donutSize") * maxOf(1f, density.fontScale)
     val line = with(density) { tokenDp("fieldFocusOutline").toPx() }
     val grid = with(density) { tokenDp("fieldOutline").toPx() }
     val dash = PathEffect.dashPathEffect(floatArrayOf(gap, with(density) { tokenDp("barLineGap").toPx() }))
     val dot = with(density) { tokenDp("radioDot").toPx() } / 2
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // The plot starts right of the widest amount. 51 step 15, phone check 12 (your A): the dates stay level while
+        // they fit side by side, and are tilted 45 degrees when they would touch; the plot then also starts far enough
+        // right for the first date's tilt. The gestures and taps are shares of the plot's width.
+        val amountsLeft = (amounts.maxOfOrNull { it.size.width } ?: 0) + gap
+        val tilted =
+            !ChartDateLayout.fitsLevel(
+                dates.map { it.size.width.toFloat() },
+                model.dates.map { it.at },
+                constraints.maxWidth - amountsLeft,
+                gap,
+            )
+        val left = if (tilted) maxOf(amountsLeft, ChartDateLayout.tiltedReach(dates.first().size.width.toFloat())) else amountsLeft
+        ChartCanvas(model, actions, amounts, dates, left, tilted, gap, height, line, grid, dash, dot, spoken)
+    }
+}
+
+// The chart itself, its labels measured and its layout chosen by [Chart].
+@Composable
+private fun ChartCanvas(
+    model: NetWorthHistoryModel,
+    actions: ChartActions,
+    amounts: List<TextLayoutResult>,
+    dates: List<TextLayoutResult>,
+    left: Float,
+    tilted: Boolean,
+    gap: Float,
+    height: Dp,
+    line: Float,
+    grid: Float,
+    dash: PathEffect,
+    dot: Float,
+    spoken: String,
+) {
+    val colors = AtsTheme.colors
+    val onDrag by rememberUpdatedState(actions.onDrag)
+    val onZoom by rememberUpdatedState(actions.onZoom)
+    val onTap by rememberUpdatedState(actions.onTap)
     Canvas(
         modifier =
         Modifier
@@ -151,7 +188,12 @@ private fun Chart(
                 detectTapGestures { at -> onTap((at.x - left) / (size.width - left).coerceAtLeast(1f)) }
             },
     ) {
-        val bottom = (dates.maxOfOrNull { it.size.height } ?: 0) + gap
+        val bottom =
+            if (tilted) {
+                (dates.maxOfOrNull { ChartDateLayout.tiltedHeight(it.size.width.toFloat(), it.size.height.toFloat()) } ?: 0f) + gap
+            } else {
+                (dates.maxOfOrNull { it.size.height } ?: 0) + gap
+            }
         val top = (amounts.firstOrNull()?.size?.height ?: 0) / 2f
         val plotWidth = size.width - left
         val plotHeight = size.height - bottom - top
@@ -165,8 +207,14 @@ private fun Chart(
         }
         model.dates.forEachIndexed { index, label ->
             val text = dates[index]
-            val at = x(label.at) - text.size.width * label.at
-            drawText(text, topLeft = Offset(at.coerceIn(left, size.width - text.size.width), size.height - text.size.height))
+            if (tilted) {
+                // Tilted 45 degrees about its point under the axis, ending there and running down to the left.
+                val point = Offset(x(label.at), top + plotHeight + gap)
+                rotate(degrees = -45f, pivot = point) { drawText(text, topLeft = Offset(point.x - text.size.width, point.y)) }
+            } else {
+                val at = x(label.at) - text.size.width * label.at
+                drawText(text, topLeft = Offset(at.coerceIn(left, size.width - text.size.width), size.height - text.size.height))
+            }
         }
         clipRect(left = left, top = 0f, right = size.width, bottom = top + plotHeight) {
             val points = model.points
