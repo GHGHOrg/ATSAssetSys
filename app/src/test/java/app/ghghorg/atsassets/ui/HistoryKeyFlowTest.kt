@@ -229,6 +229,45 @@ class HistoryKeyFlowTest {
         assertTrue(vm.state.value.historyNoKey)
     }
 
+    // 51 step 15, phone check 8 (2026-12-19): with no key the run says so and is no failure; after a key is saved, the
+    // failed line must not show beside "Updating past prices…" (it showed the no-key run's mark).
+    @Test
+    fun aRunWithNoKey_isNoFailure_andAfterAKeyIsSavedNoFailedLineShowsWhileItFetches() {
+        val gate = CompletableDeferred<Unit>()
+        val history = FakeHistory(gate = gate)
+        val vm = onSettings(store(historyKey = null), history)
+        assertTrue(vm.state.value.historyNoKey)
+        assertFalse(vm.state.value.historyFailed)
+        vm.openHistoryKeyEntry()
+        vm.onKeyTextChange(newKey)
+        vm.saveKey()
+        assertTrue(vm.state.value.historyRefreshing)
+        assertFalse(vm.state.value.historyFailed)
+        gate.complete(Unit)
+        assertFalse(vm.state.value.historyFailed)
+        assertFalse(vm.state.value.historyNoKey)
+    }
+
+    // A new run clears an earlier failure while it runs; a failure of its own shows again when it ends.
+    @Test
+    fun aNewRun_clearsAnEarlierFailure_whileItRuns() {
+        val history = FakeHistory(answers = mapOf("AAPL" to HistoryAnswer.KeyRefused(401)))
+        val vm = started(store(historyKey = oldKey), history = history)
+        assertTrue(vm.state.value.historyFailed)
+        val gate = CompletableDeferred<Unit>()
+        history.gate = gate
+        history.answers = emptyMap()
+        vm.onPullToRefresh()
+        assertTrue(vm.state.value.historyRefreshing)
+        assertFalse(vm.state.value.historyFailed)
+        gate.complete(Unit)
+        assertFalse(vm.state.value.historyFailed)
+        history.gate = null
+        history.answers = mapOf("AAPL" to HistoryAnswer.TooManyCalls)
+        vm.onPullToRefresh()
+        assertTrue(vm.state.value.historyFailed)
+    }
+
     // A refused or failed request keeps what is stored and fails quietly (section 7).
     @Test
     fun aFailedFetch_keepsWhatIsStored_andSaysSo() {

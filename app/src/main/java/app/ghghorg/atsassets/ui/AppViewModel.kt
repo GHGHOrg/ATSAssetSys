@@ -1705,14 +1705,22 @@ class AppViewModel(
         val opened = store ?: return
         if (current.screen == Screen.LOADING || current.screen == Screen.UNREADABLE) return
         if (historyJob?.isActive == true) return
-        mutableState.update { it.copy(historyRefreshing = true) }
+        // 51 step 15, phone check 8: an earlier failure is not shown beside "Updating past prices…"; a failure of this run
+        // shows when it ends.
+        mutableState.update { it.copy(historyRefreshing = true, historyFailed = false) }
         historyJob =
             viewModelScope.launch {
                 try {
                     val outcome = HistoryRefresh.run(current.transactions, current.today, isOnline(), historySource, opened, historyPause)
                     val closes = opened.loadCloses()
                     mutableState.update {
-                        it.copy(closes = closes, historyRefreshing = false, historyFailed = outcome.failed, historyNoKey = outcome.noKey)
+                        // 51 step 15, phone check 8: a run with no key is no failure; its own line says why nothing came.
+                        it.copy(
+                            closes = closes,
+                            historyRefreshing = false,
+                            historyFailed = outcome.failed && !outcome.noKey,
+                            historyNoKey = outcome.noKey,
+                        )
                     }
                 } catch (e: CancellationException) {
                     throw e
