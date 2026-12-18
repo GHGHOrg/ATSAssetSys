@@ -365,7 +365,7 @@ class BackupFlowTest {
         assertEquals(earlier, vm.state.value.lastBackup)
         // Before the records are loaded too: the app is still at its lock screen.
         val unstarted =
-            AppViewModel(storeProvider = { store }, clock = clockAt(now), newId = { "x" }, priceSource = FakeSource(), isOnline = { true })
+            AppViewModel(storeProvider = { store }, clock = clockAt(now), newId = { "x" }, priceSource = FakeSource(), historySource = FakeHistory(), isOnline = { true })
         val second = FakeTarget()
         unstarted.onBackupPlace(second)
         assertEquals(0, second.writes)
@@ -547,6 +547,7 @@ class BackupFlowTest {
                 clock = clockAt(now),
                 newId = { "x" },
                 priceSource = FakeSource(),
+                historySource = FakeHistory(),
                 isOnline = { true },
                 deviceZone = { zone },
             )

@@ -31,6 +31,7 @@ import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.Classification
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.DayChange
 import app.ghghorg.atsassets.core.DeletionCheck
 import app.ghghorg.atsassets.core.DeletionSummary
@@ -40,6 +41,7 @@ import app.ghghorg.atsassets.core.Hiding
 import app.ghghorg.atsassets.core.HistoryChip
 import app.ghghorg.atsassets.core.HistoryFilter
 import app.ghghorg.atsassets.core.HistoryRow
+import app.ghghorg.atsassets.core.HistorySource
 import app.ghghorg.atsassets.core.Holding
 import app.ghghorg.atsassets.core.Holdings
 import app.ghghorg.atsassets.core.Instrument
@@ -103,12 +105,14 @@ import app.ghghorg.atsassets.core.Transactions
 import app.ghghorg.atsassets.core.UnreadableDataException
 import app.ghghorg.atsassets.core.Valuation
 import app.ghghorg.atsassets.prices.CheckRefusal
+import app.ghghorg.atsassets.prices.HistoryRefresh
 import app.ghghorg.atsassets.prices.PriceRefresh
 import app.ghghorg.atsassets.prices.TickerVerifier
 import app.ghghorg.atsassets.prices.Verification
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -565,6 +569,8 @@ data class KeyEntry(
     val text: String = "",
     val refusal: KeyRefusal? = null,
     val confirmingClear: Boolean = false,
+    // CR13 (51 step 11): the entry is the history key's (wireframe 10f marker 4), not the price key's.
+    val forHistory: Boolean = false,
 )
 
 /**
@@ -702,6 +708,15 @@ data class AppState(
     val keyEntry: KeyEntry? = null,
     // The price source's own name as Settings shows it (K4 gives it; the screens know no source by name).
     val priceSourceName: String = "",
+    // CR13 (51 step 11; C37): the history source's name, whether its key is saved and its last 4 characters (never the
+    // key); the kept daily closes; and the history fetch: running, its last run failed, or it found no key.
+    val historySourceName: String = "",
+    val historyKeySet: Boolean = false,
+    val historyKeyEnding: String = "",
+    val closes: List<DailyClose> = emptyList(),
+    val historyRefreshing: Boolean = false,
+    val historyFailed: Boolean = false,
+    val historyNoKey: Boolean = false,
     // 20: the auto-lock choice as stored, null until it is loaded (the lock then keeps "every time you leave"); why a
     // choice was not saved.
     val autoLock: AutoLock? = null,
@@ -1072,11 +1087,19 @@ data class AppState(
     val settings: SettingsModel
         get() {
             val priceSource = PriceKeys.row(priceSourceName, priceKeySet, priceKeyEnding)
-            return Settings.of(autoLock, autoLockRefusal, screenshotWindowLeftMs, tabOrder, classLists, priceSource)
+            // CR13 (51 step 11): the history key's row under Prices (wireframe 10f marker 4).
+            val historyKey = PriceKeys.row(historySourceName, historyKeySet, historyKeyEnding)
+            return Settings.of(autoLock, autoLockRefusal, screenshotWindowLeftMs, tabOrder, classLists, priceSource, historyKey)
         }
 
-    /** 30: the key entry as the screen draws it (CR2), while it is open. */
-    val keyEntryModel: KeyEntryModel? get() = PriceKeys.entry(keyEntry, priceSourceName, priceKeySet, priceKeyEnding, saving)
+    /** 30: the key entry as the screen draws it (CR2), while it is open; CR13 (51 step 11): for the key it was opened for. */
+    val keyEntryModel: KeyEntryModel?
+        get() =
+            if (keyEntry?.forHistory == true) {
+                PriceKeys.entry(keyEntry, historySourceName, historyKeySet, historyKeyEnding, saving)
+            } else {
+                PriceKeys.entry(keyEntry, priceSourceName, priceKeySet, priceKeyEnding, saving)
+            }
 
     /** The list screen as it draws it (wireframe 10f frames F and G; CR2, 25); null off CLASS_LIST. */
     val classListScreen: ClassListModel?
@@ -1423,6 +1446,8 @@ class AppViewModel(
     private val clock: Clock,
     private val newId: () -> String,
     private val priceSource: PriceSource,
+    // CR13 (51 step 11): the history source (K4; section 7, Price history), with its own key.
+    private val historySource: HistorySource,
     private val isOnline: () -> Boolean,
     // 31: the device's time zone now, for the backup file's suggested name (C15).
     private val deviceZone: () -> ZoneId = { ZoneId.systemDefault() },
@@ -1430,11 +1455,19 @@ class AppViewModel(
     private val work: CoroutineContext = Dispatchers.Default,
     // 36: after how long a backup is due; MainActivity passes the build's time (the check build's is shorter).
     backupDueAfter: Duration = BackupReminder.AFTER,
+    // CR13 (51 step 11): the wait between two history requests (C37); a test passes one that does not wait.
+    private val historyPause: suspend (Duration) -> Unit = { delay(it.toMillis()) },
 ) : ViewModel() {
     private val marketDate = MarketDate(clock)
     private val mutableState =
         KeptStateFlow(
-            AppState(priceSourceName = priceSource.name, zone = deviceZone(), now = clock.instant(), backupDueAfter = backupDueAfter),
+            AppState(
+                priceSourceName = priceSource.name,
+                historySourceName = historySource.name,
+                zone = deviceZone(),
+                now = clock.instant(),
+                backupDueAfter = backupDueAfter,
+            ),
         )
     val state: StateFlow<AppState> = mutableState.readOnly
     private var store: RecordStore? = null
@@ -1476,11 +1509,21 @@ class AppViewModel(
         // 30: the price source's key goes to the source before the first refresh; the state keeps its ending only.
         val priceKey = opened.loadPriceKey()
         priceSource.useKey(priceKey)
+        // CR13 (51 step 11): the history key goes to the history source, as the price key to its source; after a restore it
+        // is none (section 8, step 7). And the kept closes, for the chart.
+        val historyKey = opened.loadHistoryKey()
+        historySource.useKey(historyKey)
+        val closes = opened.loadCloses()
         // 31: the last backup's moment, and whether a backup's write never ended (decision 7).
         val backup = opened.loadBackupState()
         // 32: and the moment now, against which a backup is due (decision 3).
         mutableState.update {
-            it.withKey(priceKey).copy(lastBackup = backup.lastBackup, backupInterrupted = backup.unfinished, now = clock.instant())
+            it.withKey(priceKey).withHistoryKey(historyKey).copy(
+                closes = closes,
+                lastBackup = backup.lastBackup,
+                backupInterrupted = backup.unfinished,
+                now = clock.instant(),
+            )
         }
         showLoaded(entries, portfolios, transactions, instruments, hidden, autoLock, tabOrder, classLists, overrides)
     }
@@ -1613,6 +1656,8 @@ class AppViewModel(
                 // The prices could not be saved: they stay as they were, and the refresh counts as failed.
                 mutableState.update { it.copy(refreshing = false, refreshFailed = true) }
             }
+            // CR13 (51 step 11; section 7): then the missing closes.
+            refreshHistory()
             // 30, Deploy finding 1: a key saved or cleared while this refresh ran gets a refresh of its own.
             if (refreshAfterKey) {
                 refreshAfterKey = false
@@ -1627,6 +1672,47 @@ class AppViewModel(
     /** After a key is saved or cleared: a refresh now, or, while one runs, right after it (30, Deploy finding 1). */
     private fun refreshForKey() {
         if (mutableState.value.refreshing) refreshAfterKey = true else refreshPrices()
+    }
+
+    // CR13 (51 step 11): the history fetch running; a second start while it runs does nothing, so the pacing holds (C37).
+    // A history key saved while it ran gets a fetch of its own right after it.
+    private var historyJob: Job? = null
+    private var historyAfterKey = false
+
+    /**
+     * The missing daily closes fetched from the history source (section 7, Price history; K4): after each price refresh
+     * (offline it asks nothing and fails quietly) and when a history key is saved; on a swipe down on Net Worth (Total)
+     * from step 12. One at a time; nothing before the records are loaded or on the unreadable-data screen. What is stored
+     * stays in every case; the kept closes are read into the state when it ends.
+     */
+    private fun refreshHistory() {
+        val current = mutableState.value
+        val opened = store ?: return
+        if (current.screen == Screen.LOADING || current.screen == Screen.UNREADABLE) return
+        if (historyJob?.isActive == true) return
+        mutableState.update { it.copy(historyRefreshing = true) }
+        historyJob =
+            viewModelScope.launch {
+                try {
+                    val outcome = HistoryRefresh.run(current.transactions, current.today, isOnline(), historySource, opened, historyPause)
+                    val closes = opened.loadCloses()
+                    mutableState.update {
+                        it.copy(closes = closes, historyRefreshing = false, historyFailed = outcome.failed, historyNoKey = outcome.noKey)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: UnreadableDataException) {
+                    mutableState.update { it.copy(screen = Screen.UNREADABLE, historyRefreshing = false) }
+                } catch (e: Exception) {
+                    // A close could not be saved or read: what is stored stays, and the fetch counts as failed.
+                    mutableState.update { it.copy(historyRefreshing = false, historyFailed = true) }
+                }
+                if (historyAfterKey) {
+                    historyAfterKey = false
+                    historyJob = null
+                    refreshHistory()
+                }
+            }
     }
 
     // 32: the app went out of view since it was last shown (or was never shown): the next showing is an opening of the
@@ -3484,6 +3570,16 @@ class AppViewModel(
         mutableState.update { it.copy(keyEntry = KeyEntry()) }
     }
 
+    /**
+     * CR13 (51 step 11; wireframe 10f marker 4): Settings' History key row opens the same key entry, for the history key,
+     * on the same terms.
+     */
+    fun openHistoryKeyEntry() {
+        val current = mutableState.value
+        if (current.screen != Screen.SETTINGS || current.saving || current.autoLockChoiceOpen || current.screenshotLayerOpen) return
+        mutableState.update { it.copy(keyEntry = KeyEntry(forHistory = true)) }
+    }
+
     /** The key as typed; typing clears the last refusal. Ignored while a check or a save runs. */
     fun onKeyTextChange(text: String) {
         if (mutableState.value.saving) return
@@ -3500,7 +3596,8 @@ class AppViewModel(
      * Save (30 decisions 2 to 2b): the typed text without the spaces and line breaks around it must be a key, and the
      * phone online; then the source tests it, and only a key it accepts is stored, given to the source for every later
      * call, and followed by a refresh. Anything else keeps the key in use and the typed text, with the reason. The state
-     * keeps the new key's last characters only (decision 4).
+     * keeps the new key's last characters only (decision 4). CR13 (51 step 11, your A): the history key the same way, with
+     * the history source, followed by a history fetch.
      */
     fun saveKey() {
         val current = mutableState.value
@@ -3520,8 +3617,9 @@ class AppViewModel(
         }
         mutableState.update { it.copy(saving = true, keyEntry = entry.copy(refusal = null)) }
         viewModelScope.launch {
+            val check = if (entry.forHistory) historySource.checkKey(key) else priceSource.checkKey(key)
             val refusal =
-                when (val check = priceSource.checkKey(key)) {
+                when (check) {
                     KeyCheck.Accepted -> null
                     is KeyCheck.Refused -> KeyRefusal.Refused(check.status)
                     KeyCheck.TooManyCalls -> KeyRefusal.TooManyCalls
@@ -3540,7 +3638,8 @@ class AppViewModel(
     /** Clear key in the entry: asks first. Only with a key saved, and not while a save runs. */
     fun askClearKey() {
         val current = mutableState.value
-        if (current.saving || !current.priceKeySet) return
+        val keySet = if (current.keyEntry?.forHistory == true) current.historyKeySet else current.priceKeySet
+        if (current.saving || !keySet) return
         mutableState.update { state -> state.copy(keyEntry = state.keyEntry?.copy(confirmingClear = true, refusal = null)) }
     }
 
@@ -3564,13 +3663,24 @@ class AppViewModel(
     }
 
     // Stores [key] (null clears it), then gives it to the source and the state its ending, closes the entry and
-    // refreshes. The source keeps the key before it when the store fails; [entry] then stays, with the reason.
+    // refreshes. The source keeps the key before it when the store fails; [entry] then stays, with the reason. CR13 (51
+    // step 11): for the history key, the history source, followed by a history fetch for a key saved (none for a clear).
     private suspend fun storeKey(
         target: RecordStore,
         key: String?,
         entry: KeyEntry,
     ) {
         try {
+            if (entry.forHistory) {
+                target.saveHistoryKey(key)
+                historySource.useKey(key)
+                mutableState.update { it.copy(saving = false, keyEntry = null).withHistoryKey(key) }
+                if (key != null) {
+                    // As 30's Deploy finding 1: a fetch running meanwhile asked with the key before; one more follows it.
+                    if (historyJob?.isActive == true) historyAfterKey = true else refreshHistory()
+                }
+                return
+            }
             target.savePriceKey(key)
             priceSource.useKey(key)
             mutableState.update { it.copy(saving = false, keyEntry = null).withKey(key) }
@@ -4063,6 +4173,9 @@ class AppViewModel(
 
     // What the state keeps of [key] (30 decision 4): that one is saved, and its last characters.
     private fun AppState.withKey(key: String?): AppState = copy(priceKeySet = key != null, priceKeyEnding = key?.let(PriceKey::ending).orEmpty())
+
+    // CR13 (51 step 11): the history key's state, as the price key's: whether one is saved, and its last characters only.
+    private fun AppState.withHistoryKey(key: String?): AppState = copy(historyKeySet = key != null, historyKeyEnding = key?.let(PriceKey::ending).orEmpty())
 
     /**
      * Edit on the Classification tab's [list] row (decision 2): opens the picker (frame H) on the value shown, when it is

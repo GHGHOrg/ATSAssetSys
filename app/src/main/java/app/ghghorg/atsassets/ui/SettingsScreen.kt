@@ -44,6 +44,8 @@ class SettingsActions(
     val onOpenList: (ClassList) -> Unit = {},
     // 30: the Price source row opens the key entry, which AppContent draws over the bar.
     val onOpenPriceSource: () -> Unit = {},
+    // CR13 (51 step 11): the History key row opens the same entry, for the history key.
+    val onOpenHistoryKey: () -> Unit = {},
 )
 
 /**
@@ -100,8 +102,9 @@ fun SettingsScreen(
                         enabled = enabled,
                     )
                 }
-                // 30: the Prices section (marker 4) with the one price source and its key's state (marker 9).
-                model.priceSource?.let { PricesSection(it, actions.onOpenPriceSource, enabled) }
+                // 30: the Prices section (marker 4) with the one price source and its key's state (marker 9); CR13 (51 step
+                // 11): and the history key's row under it.
+                model.priceSource?.let { PricesSection(it, model.historyKey, actions.onOpenPriceSource, actions.onOpenHistoryKey, enabled) }
                 AtsSectionHeading(stringResource(R.string.settings_navigation))
                 AtsCard(padded = false) {
                     val order = model.tabOrder.map { stringResource(it.labelRes) }
@@ -156,32 +159,51 @@ fun SettingsScreen(
 /**
  * The Prices section (wireframe 10f markers 4 and 9; 30): the source by its own name and "key ending in a1b2", "key
  * saved" when nothing of the key may be shown, or "no key"; TalkBack reads the ending's characters one by one. The row
- * opens the key entry; with one source there is no list to pick from (the 30 file, section 14).
+ * opens the key entry; with one source there is no list to pick from (the 30 file, section 14). CR13 (51 step 11;
+ * marker 4): then the History key row, the history source's key in the same words, which opens the same entry for it.
  */
 @Composable
 private fun PricesSection(
     row: PriceSourceRow,
+    historyKey: PriceSourceRow?,
     onOpen: () -> Unit,
+    onOpenHistoryKey: () -> Unit,
     enabled: Boolean,
 ) {
     AtsSectionHeading(stringResource(R.string.settings_prices))
     AtsCard(padded = false) {
-        val value =
-            when {
-                !row.keySet -> stringResource(R.string.price_source_no_key, row.source)
-                row.keyEnding.isEmpty() -> stringResource(R.string.price_source_key_set, row.source)
-                else -> stringResource(R.string.price_source_key_ending, row.source, row.keyEnding)
-            }
-        val spokenValue =
-            if (row.keySet && row.keyEnding.isNotEmpty()) stringResource(R.string.price_source_key_ending, row.source, row.spokenEnding) else value
-        AtsLinkRow(
-            name = stringResource(R.string.settings_price_source),
-            onOpen = onOpen,
-            value = value,
-            spoken = stringResource(R.string.settings_price_source_spoken, spokenValue),
-            enabled = enabled,
-        )
+        KeyRow(row, stringResource(R.string.settings_price_source), R.string.settings_price_source_spoken, onOpen, enabled)
+        if (historyKey != null) {
+            AtsRowDivider()
+            KeyRow(historyKey, stringResource(R.string.settings_history_key), R.string.settings_history_key_spoken, onOpenHistoryKey, enabled)
+        }
     }
+}
+
+/** One key's row: [name], then the source with "key ending in a1b2", "key saved" or "no key" (30). */
+@Composable
+private fun KeyRow(
+    row: PriceSourceRow,
+    name: String,
+    spokenRes: Int,
+    onOpen: () -> Unit,
+    enabled: Boolean,
+) {
+    val value =
+        when {
+            !row.keySet -> stringResource(R.string.price_source_no_key, row.source)
+            row.keyEnding.isEmpty() -> stringResource(R.string.price_source_key_set, row.source)
+            else -> stringResource(R.string.price_source_key_ending, row.source, row.keyEnding)
+        }
+    val spokenValue =
+        if (row.keySet && row.keyEnding.isNotEmpty()) stringResource(R.string.price_source_key_ending, row.source, row.spokenEnding) else value
+    AtsLinkRow(
+        name = name,
+        onOpen = onOpen,
+        value = value,
+        spoken = stringResource(spokenRes, spokenValue),
+        enabled = enabled,
+    )
 }
 
 /** The screenshot window's state for TalkBack: "Off", or "on, 2 minutes 41 seconds left". */

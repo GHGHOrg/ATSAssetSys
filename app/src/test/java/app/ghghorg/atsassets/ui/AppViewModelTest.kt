@@ -15,6 +15,9 @@ import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.Classification
 import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HiddenHolding
+import app.ghghorg.atsassets.core.HistoryAnswer
+import app.ghghorg.atsassets.core.HistoryRequest
+import app.ghghorg.atsassets.core.HistorySource
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
 import app.ghghorg.atsassets.core.ListResult
@@ -110,6 +113,7 @@ class AppViewModelTest {
             clock = clockAt("2026-10-26T12:00:00Z"),
             newId = { "c1" },
             priceSource = FakeSource(),
+            historySource = FakeHistory(),
             isOnline = { true },
         )
         vm.start()
@@ -1617,6 +1621,7 @@ internal fun started(
     newId: () -> String = { "c1" },
     zone: ZoneId = ZoneOffset.UTC,
     backupDueAfter: Duration = BackupReminder.AFTER,
+    history: FakeHistory = FakeHistory(),
 ): AppViewModel {
     val vm =
         AppViewModel(
@@ -1624,12 +1629,55 @@ internal fun started(
             clock = clock,
             newId = newId,
             priceSource = source,
+            historySource = history,
             isOnline = online,
             deviceZone = { zone },
             backupDueAfter = backupDueAfter,
+            // CR13 (51 step 11): the history fetch's pacing does not wait in a test.
+            historyPause = {},
         )
     vm.start()
     return vm
+}
+
+/**
+ * CR13 (51 step 11): a history source in memory, as Massive behaves: with no key in use it sends nothing and answers
+ * NoKey; with one it answers [answers] by ticker (no closes when not given) and records each request; [check] answers a
+ * key test, each tested key recorded; [gate] makes a request wait.
+ */
+internal class FakeHistory(
+    var answers: Map<String, HistoryAnswer> = emptyMap(),
+    var check: KeyCheck = KeyCheck.Accepted,
+    var gate: CompletableDeferred<Unit>? = null,
+) : HistorySource {
+    override val name = "History stand-in"
+    val usedKeys = mutableListOf<String?>()
+    var keyInUse: String? = null
+    val asked = mutableListOf<HistoryRequest>()
+    val checked = mutableListOf<String>()
+
+    override fun useKey(key: String?) {
+        usedKeys.add(key)
+        keyInUse = key
+    }
+
+    override fun earliest(today: LocalDate): LocalDate = today.minusYears(2)
+
+    override suspend fun checkKey(key: String): KeyCheck {
+        checked.add(key)
+        return check
+    }
+
+    override suspend fun closes(
+        ticker: String,
+        from: LocalDate,
+        to: LocalDate,
+    ): HistoryAnswer {
+        if (keyInUse.isNullOrEmpty()) return HistoryAnswer.NoKey
+        asked.add(HistoryRequest(ticker, from, to))
+        gate?.await()
+        return answers[ticker] ?: HistoryAnswer.Closes(emptyList())
+    }
 }
 
 /** A price source in memory: it answers [answer] and records each ticker asked; [gate] makes it wait. */

@@ -665,6 +665,10 @@
     <string name="key_no_answer_status">Not saved. The key could not be checked: %1$s did not answer. Try again later. (%2$d)</string>
     <string name="key_too_many">Not saved. The key could not be checked: too many calls in a short time. Try again in a minute.</string>
     <string name="key_clear_question">Clear the key? Prices will not refresh and new tickers cannot be checked until a key is saved.</string>
+    <!-- Iteration 51 (CR13; C37; wireframe 10f marker 4): the history key's row and its clear question; the entry's other texts take the source's name. Proposed (D9), approved on the phone in step 15. -->
+    <string name="settings_history_key">History key</string>
+    <string name="settings_history_key_spoken">History key, %1$s</string>
+    <string name="history_key_clear_question">Clear the key? Net worth over time gets no more past prices until a key is saved.</string>
     <!-- Iteration 30 decision 3: in place of price_refresh_failed while no key is saved. -->
     <string name="price_refresh_no_key">No price source key. Showing last prices. Enter the key in Settings.</string>
     <!-- Iteration 31: Backup and restore (wireframe 10e frames A and B). Wording approved 2026-11-15 (D9; 31 file, section 12). -->

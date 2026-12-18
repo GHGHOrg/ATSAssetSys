@@ -48,6 +48,12 @@ interface HistorySource {
     /** The earliest market date the source gives on [today] (C36: 2 years on the free plan). */
     fun earliest(today: LocalDate): LocalDate
 
+    /**
+     * 51 step 11 (your A): tests [key] at the source before it is saved, as the price key is (30 decision 2), without
+     * keeping it: the key in use does not change. Never throws for a network failure.
+     */
+    suspend fun checkKey(key: String): KeyCheck
+
     /** [ticker]'s closes from [from] to [to], both market dates and both included. Never throws for a network failure. */
     suspend fun closes(
         ticker: String,

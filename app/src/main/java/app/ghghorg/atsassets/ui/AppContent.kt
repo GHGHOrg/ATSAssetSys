@@ -395,6 +395,7 @@ private fun BarContent(
                 onOpenTabOrder = viewModel::openTabOrder,
                 onOpenList = viewModel::openClassList,
                 onOpenPriceSource = viewModel::openKeyEntry,
+                onOpenHistoryKey = viewModel::openHistoryKeyEntry,
             ),
         )
 

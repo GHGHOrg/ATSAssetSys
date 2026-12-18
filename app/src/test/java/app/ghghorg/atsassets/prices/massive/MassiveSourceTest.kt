@@ -2,6 +2,7 @@ package app.ghghorg.atsassets.prices.massive
 
 import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HistoryAnswer
+import app.ghghorg.atsassets.core.KeyCheck
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -174,6 +175,54 @@ class MassiveSourceTest {
         opened.source.useKey("newkey2")
         opened.source.closes("AAPL", day("2026-12-04"), day("2026-12-10"))
         assertEquals("Bearer newkey2", opened.connections.single().getRequestProperty("Authorization"))
+    }
+
+    // 51 step 11 (your A): a key is tested with one request for AAPL on the last weekday before today in New York, with
+    // the tested key in the header and the key in use untouched; 200 accepts it, 401 and 403 refuse it (a made-up key got
+    // 401, 2026-12-18).
+    @Test
+    fun checkKey_isOneRequestForAFixedTicker_withTheTestedKey() = runTest {
+        val connections = mutableListOf<FakeConnection>()
+        // Monday 2026-12-21 in New York: the last weekday before it is Friday 2026-12-18.
+        val source =
+            MassiveSource("testkey1", today = { day("2026-12-21") }) { url ->
+                FakeConnection(200, AAPL_DEC_07).also { it.opened = url }.also(connections::add)
+            }
+        assertEquals(KeyCheck.Accepted, source.checkKey("newkey2"))
+        val check = connections.single()
+        assertEquals(
+            "https://api.massive.com/v2/aggs/ticker/AAPL/range/1/day/2026-12-18/2026-12-18?adjusted=false&sort=asc&limit=5000",
+            check.opened.toString(),
+        )
+        assertEquals("Bearer newkey2", check.getRequestProperty("Authorization"))
+        assertFalse(check.instanceFollowRedirects)
+        assertTrue(check.disconnected)
+        // The key in use is still the first.
+        source.closes("AAPL", day("2026-12-07"), day("2026-12-07"))
+        assertEquals("Bearer testkey1", connections.last().getRequestProperty("Authorization"))
+    }
+
+    @Test
+    fun checkKey_answers() = runTest {
+        suspend fun checked(
+            code: Int,
+            failure: IOException? = null,
+        ): KeyCheck = MassiveSource("testkey1") { FakeConnection(code, MADE_UP_KEY, failure) }.checkKey("newkey2")
+        assertEquals(KeyCheck.Refused(401), checked(401))
+        assertEquals(KeyCheck.Refused(403), checked(403))
+        assertEquals(KeyCheck.TooManyCalls, checked(429))
+        assertEquals(KeyCheck.NoAnswer(500), checked(500))
+        assertEquals(KeyCheck.NoAnswer(302), checked(302))
+        assertEquals(KeyCheck.NoAnswer(null), checked(200, IOException("offline")))
+    }
+
+    @Test
+    fun checkKey_aTextThatIsNoKey_isNotAKey_andConnectsNowhere() = runTest {
+        for (text in listOf("", "abc 123", "abc\n123", "abc:123")) {
+            val opened = Opened()
+            assertEquals(text, KeyCheck.NotAKey, opened.source.checkKey(text))
+            assertEquals(text, 0, opened.connections.size)
+        }
     }
 
     // C36: the free plan gives 2 years; the source's name as the screens show it.

@@ -46,6 +46,8 @@ data class SettingsModel(
     val tabOrder: List<Tab> = emptyList(),
     val lists: List<SettingsListRow> = emptyList(),
     val priceSource: PriceSourceRow? = null,
+    // CR13 (51 step 11): the history key's row under Prices (wireframe 10f marker 4), null when built without one.
+    val historyKey: PriceSourceRow? = null,
 )
 
 object Settings {
@@ -57,6 +59,7 @@ object Settings {
         tabOrder: TabOrder = TabOrder.DEFAULT,
         classLists: ClassLists = ClassLists(),
         priceSource: PriceSourceRow? = null,
+        historyKey: PriceSourceRow? = null,
     ): SettingsModel = SettingsModel(
         autoLock = autoLock ?: AutoLock.EVERY_LEAVE,
         options = AutoLock.entries.map { AutoLockOption(it, isDefault = it == AutoLock.EVERY_LEAVE) },
@@ -65,6 +68,7 @@ object Settings {
         tabOrder = tabOrder.tabs,
         lists = ClassList.entries.map { SettingsListRow(it, classLists[it].size) },
         priceSource = priceSource,
+        historyKey = historyKey,
     )
 
     /** Whole seconds rounded up, so the start shows 3:00 and the last second 0:01; nothing left is off. */

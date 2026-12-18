@@ -94,6 +94,7 @@ class RestoreOverDataFlowTest {
                 clock = clockAt("2026-10-26T12:00:00Z"),
                 newId = { "app-${++made}" },
                 priceSource = FakeSource(answer = accepted),
+                historySource = FakeHistory(),
                 isOnline = { true },
                 deviceZone = { ZoneOffset.UTC },
                 work = Dispatchers.Main,

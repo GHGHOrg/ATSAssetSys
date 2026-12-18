@@ -129,6 +129,7 @@ class RestoreFlowTest {
                 clock = clockAt("2026-10-26T12:00:00Z"),
                 newId = { "app-${++made}" },
                 priceSource = source,
+                historySource = FakeHistory(),
                 isOnline = online,
                 deviceZone = { ZoneOffset.UTC },
                 work = Dispatchers.Main,

@@ -4,6 +4,7 @@ import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HistoryAnswer
 import app.ghghorg.atsassets.core.HistoryRequest
 import app.ghghorg.atsassets.core.HistorySource
+import app.ghghorg.atsassets.core.KeyCheck
 import app.ghghorg.atsassets.core.Transaction
 import app.ghghorg.atsassets.core.TransactionType
 import app.ghghorg.atsassets.ui.FakeStore
@@ -40,6 +41,8 @@ class HistoryRefreshTest {
         override fun useKey(key: String?) = Unit
 
         override fun earliest(today: LocalDate): LocalDate = today.minusYears(2)
+
+        override suspend fun checkKey(key: String): KeyCheck = error("not used")
 
         override suspend fun closes(
             ticker: String,

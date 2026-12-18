@@ -5,6 +5,8 @@ import app.ghghorg.atsassets.core.DailyCloses
 import app.ghghorg.atsassets.core.HistoryAnswer
 import app.ghghorg.atsassets.core.HistoryPlan
 import app.ghghorg.atsassets.core.HistorySource
+import app.ghghorg.atsassets.core.KeyCheck
+import app.ghghorg.atsassets.core.MarketDate
 import app.ghghorg.atsassets.core.PriceKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,6 +19,7 @@ import java.math.BigDecimal
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
@@ -90,6 +93,8 @@ object MassiveBars {
  */
 class MassiveSource(
     key: String = "",
+    // 51 step 11: today in New York, for the key check's date.
+    private val today: () -> LocalDate = { LocalDate.now(MarketDate.ZONE) },
     private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) : HistorySource {
     // The key in use, in memory only; empty is no key.
@@ -120,6 +125,52 @@ class MassiveSource(
     }
 
     /**
+     * 51 step 11 (your A): one request of AAPL's bar on the last weekday before today in New York, with [tested] in the
+     * header; it carries no data of yours. Only the status is read: 200 accepts the key, 401 and 403 refuse it (a made-up
+     * key got 401, 2026-12-18), 429 is too many calls; anything else, a redirect included, is no answer. The key in use
+     * is not touched.
+     */
+    override suspend fun checkKey(key: String): KeyCheck {
+        if (!PriceKey.isKey(key)) return KeyCheck.NotAKey
+        var day = today().minusDays(1)
+        while (day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY) day = day.minusDays(1)
+        return withContext(Dispatchers.IO) {
+            var api: HttpURLConnection? = null
+            try {
+                api = prepared(CHECK_TICKER, day, day, key)
+                when (val status = api.responseCode) {
+                    HttpURLConnection.HTTP_OK -> KeyCheck.Accepted
+                    HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN -> KeyCheck.Refused(status)
+                    TOO_MANY_REQUESTS -> KeyCheck.TooManyCalls
+                    else -> KeyCheck.NoAnswer(status)
+                }
+            } catch (e: IOException) {
+                KeyCheck.NoAnswer(status = null)
+            } finally {
+                api?.disconnect()
+            }
+        }
+    }
+
+    // A GET of [ticker]'s daily bars from [from] to [to], not adjusted, with both timeouts, following no redirect, and
+    // [bearer] as the key in the Authorization header.
+    private fun prepared(
+        ticker: String,
+        from: LocalDate,
+        to: LocalDate,
+        bearer: String,
+    ): HttpURLConnection {
+        val path = "${URLEncoder.encode(ticker, Charsets.UTF_8)}/range/1/day/$from/$to"
+        return open(URL("$AGGREGATES$path?adjusted=false&sort=asc&limit=$LIMIT")).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            instanceFollowRedirects = false
+            setRequestProperty("Authorization", "Bearer $bearer")
+        }
+    }
+
+    /**
      * One GET of the daily bars, not adjusted for splits (D11), oldest first, up to 5,000 bars (2 years hold about 500,
      * so one page always holds them). Only the status is trusted before reading: 200 is read, 401 and 403 refuse the key
      * (a made-up key got 401 on 2026-12-18), 429 is too many calls; anything else, a redirect included, is no answer.
@@ -131,15 +182,7 @@ class MassiveSource(
     ): HistoryAnswer {
         var api: HttpURLConnection? = null
         return try {
-            val path = "${URLEncoder.encode(ticker, Charsets.UTF_8)}/range/1/day/$from/$to"
-            api =
-                open(URL("$AGGREGATES$path?adjusted=false&sort=asc&limit=$LIMIT")).apply {
-                    requestMethod = "GET"
-                    connectTimeout = CONNECT_TIMEOUT_MS
-                    readTimeout = READ_TIMEOUT_MS
-                    instanceFollowRedirects = false
-                    setRequestProperty("Authorization", "Bearer $key")
-                }
+            api = prepared(ticker, from, to, key)
             when (val status = api.responseCode) {
                 HttpURLConnection.HTTP_OK -> api.inputStream.use { MassiveBars.read(it.readBytes().decodeToString(), ticker, from, to) }
                 HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN -> HistoryAnswer.KeyRefused(status)
@@ -155,6 +198,9 @@ class MassiveSource(
 
     private companion object {
         const val AGGREGATES = "https://api.massive.com/v2/aggs/ticker/"
+
+        // 51 step 11: the key check's ticker, fixed; no ticker of yours is sent for it.
+        const val CHECK_TICKER = "AAPL"
         const val LIMIT = 5000
         const val YEARS_GIVEN = 2L
         const val CONNECT_TIMEOUT_MS = 15_000
