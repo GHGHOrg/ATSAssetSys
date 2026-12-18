@@ -13,6 +13,7 @@ import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.Classification
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
@@ -2047,6 +2048,40 @@ internal class FakeStore(
         (priceKeySaveError ?: saveError)?.let { throw it }
         savedPriceKeys.add(key)
         storedPriceKey = key
+    }
+
+    // CR13 (51): the history key, none from the start; each save as given (null is a clear).
+    var storedHistoryKey: String? = null
+    val savedHistoryKeys = mutableListOf<String?>()
+
+    override suspend fun loadHistoryKey(): String? {
+        loadError?.let { throw it }
+        return storedHistoryKey
+    }
+
+    override suspend fun saveHistoryKey(key: String?) {
+        gate?.await()
+        saveError?.let { throw it }
+        savedHistoryKeys.add(key)
+        storedHistoryKey = key
+    }
+
+    // CR13 (51): the kept closes as the Room store keeps them: a close kept for its ticker and date is never changed;
+    // read back by ticker, then date. [closesSaveError] fails these saves alone.
+    var storedCloses: List<DailyClose> = emptyList()
+    val savedCloses = mutableListOf<List<DailyClose>>()
+    var closesSaveError: Throwable? = null
+
+    override suspend fun loadCloses(): List<DailyClose> {
+        loadError?.let { throw it }
+        return storedCloses
+    }
+
+    override suspend fun saveCloses(closes: List<DailyClose>) {
+        (closesSaveError ?: saveError)?.let { throw it }
+        savedCloses.add(closes)
+        val kept = storedCloses.map { it.ticker to it.date }.toSet()
+        storedCloses = (storedCloses + closes.filter { (it.ticker to it.date) !in kept }).sortedWith(compareBy({ it.ticker }, { it.date }))
     }
 
     // 31: the backup state as the Room store keeps it, and each write of it in order ("started", then "ended" with the

@@ -8,6 +8,7 @@ import app.ghghorg.atsassets.core.CashEntry
 import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
@@ -140,6 +141,14 @@ class TickerVerifierTest {
         override suspend fun saveTabOrder(order: TabOrder) = error("not used")
 
         override suspend fun loadPriceKey(): String? = error("not used")
+
+        override suspend fun loadHistoryKey(): String? = error("not used")
+
+        override suspend fun saveHistoryKey(key: String?) = error("not used")
+
+        override suspend fun loadCloses(): List<DailyClose> = error("not used")
+
+        override suspend fun saveCloses(closes: List<DailyClose>) = error("not used")
 
         override suspend fun savePriceKey(key: String?) = error("not used")
 

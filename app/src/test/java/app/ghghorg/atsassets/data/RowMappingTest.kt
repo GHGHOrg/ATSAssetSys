@@ -6,6 +6,7 @@ import app.ghghorg.atsassets.core.BackupState
 import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.Instrument
@@ -734,6 +735,71 @@ class RowMappingTest {
             val row = SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, priceKey = text)
             val thrown = assertThrows(UnreadableDataException::class.java) { row.toPriceKey() }
             assertEquals("A stored setting could not be read.", thrown.message)
+        }
+    }
+
+    // CR13 (51 step 7; C37): the history key, a second column of the settings row under the price key's rules.
+    @Test
+    fun noSettingsRow_orNoHistoryKeyInIt_isNoHistoryKey() {
+        val none: SettingsRow? = null
+        assertEquals(null, none.toHistoryKey())
+        assertEquals(null, SettingsRow(autoLock = AutoLock.IDLE_1_MIN.name, priceKey = "abc123").toHistoryKey())
+    }
+
+    @Test
+    fun aHistoryKey_isStoredAsTyped_andReadBack_besideThePriceKey() {
+        val row = null.withHistoryKey("m4ss1veK3y7Q2X")
+        assertEquals(SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, historyKey = "m4ss1veK3y7Q2X"), row)
+        assertEquals("m4ss1veK3y7Q2X", row.toHistoryKey())
+        // The two keys are two columns: saving or clearing one keeps the other.
+        val both = row.withPriceKey("abc123")
+        assertEquals("m4ss1veK3y7Q2X", both.toHistoryKey())
+        assertEquals("abc123", both.withHistoryKey(null).toPriceKey())
+        assertEquals(null, both.withHistoryKey(null).toHistoryKey())
+        assertEquals("m4ss1veK3y7Q2X", both.withPriceKey(null).toHistoryKey())
+        // And the other settings' saves keep it.
+        assertEquals("m4ss1veK3y7Q2X", both.withAutoLock(AutoLock.IDLE_1_MIN.name).historyKey)
+        assertEquals("m4ss1veK3y7Q2X", both.withTabOrder("overall;more;cash;portfolios").historyKey)
+        assertEquals("m4ss1veK3y7Q2X", both.withBackupEnded(1_700_000_000_000L).historyKey)
+    }
+
+    @Test
+    fun aStoredHistoryKeyThatIsNoKey_isUnreadable_andItsMessageDoesNotHoldIt() {
+        for (text in listOf("", "abc 123", "abc-123", "abc\n123")) {
+            val row = SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, historyKey = text)
+            val thrown = assertThrows(UnreadableDataException::class.java) { row.toHistoryKey() }
+            assertEquals("A stored setting could not be read.", thrown.message)
+        }
+    }
+
+    // CR13 (51 step 7; spec section 7): a kept close as the closes table keeps it, exact as text (4.10), the date ISO.
+    @Test
+    fun aClose_isStoredExactly_andReadBack() {
+        val close = DailyClose("ORLY", LocalDate.of(2025, 6, 9), BigDecimal("91.71"))
+        val row = close.toRow()
+        assertEquals(CloseRow(ticker = "ORLY", date = "2025-06-09", value = "91.71"), row)
+        assertEquals(close, row.toClose())
+        // The text keeps every decimal it was given, so nothing is rounded on the way.
+        assertEquals("0.00000001", DailyClose("TINY", LocalDate.of(2026, 1, 2), BigDecimal("0.00000001")).toRow().value)
+    }
+
+    // A stored close that is not a date and a close above 0 with up to 8 decimals is unreadable; nothing is guessed, and
+    // the message names no ticker or amount (spec section 9).
+    @Test
+    fun aStoredCloseThatIsNoClose_isUnreadable_andItsMessageHoldsNoData() {
+        val rows =
+            listOf(
+                CloseRow("AAPL", "2025-13-01", "91.71"),
+                CloseRow("AAPL", "20250601", "91.71"),
+                CloseRow("AAPL", "2025-06-02", "0"),
+                CloseRow("AAPL", "2025-06-02", "-1"),
+                CloseRow("AAPL", "2025-06-02", "1.123456789"),
+                CloseRow("AAPL", "2025-06-02", "abc"),
+                CloseRow("AAPL", "2025-06-02", ""),
+            )
+        for (row in rows) {
+            val thrown = assertThrows(UnreadableDataException::class.java) { row.toClose() }
+            assertEquals("A stored close could not be read.", thrown.message)
         }
     }
 
