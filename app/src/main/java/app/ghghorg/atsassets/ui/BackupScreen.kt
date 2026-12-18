@@ -96,7 +96,7 @@ internal fun LastBackupLine(lastBackup: LastBackup?) {
         if (lastBackup == null) {
             stringResource(R.string.last_backup_never)
         } else {
-            stringResource(R.string.last_backup_on, lastBackup.date, lastBackup.zone)
+            stringResource(R.string.last_backup_on, lastBackup.date, lastBackup.time, lastBackup.zone)
         },
         style = typeStyle("body"),
         color = AtsTheme.colors.text,
@@ -130,7 +130,7 @@ internal fun BackupStatusLine(
     val text =
         when {
             noData -> stringResource(R.string.backup_no_data)
-            outcome == BackupOutcome.SAVED && last != null -> stringResource(R.string.backup_saved, last.date, last.zone)
+            outcome == BackupOutcome.SAVED && last != null -> stringResource(R.string.backup_saved, last.date, last.time, last.zone)
             outcome == BackupOutcome.NOT_SAVED -> stringResource(R.string.backup_not_saved)
             outcome == BackupOutcome.NOT_SAVED_FILE_MAY_REMAIN -> stringResource(R.string.backup_not_saved_file_remains)
             outcome == BackupOutcome.SAVED_NOT_RECORDED -> stringResource(R.string.backup_saved_not_recorded)

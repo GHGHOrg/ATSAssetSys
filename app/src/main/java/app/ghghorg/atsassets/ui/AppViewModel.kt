@@ -598,8 +598,8 @@ data class AppState(
     val transactions: List<Transaction> = emptyList(),
     val instruments: List<Instrument> = emptyList(),
     val buySellMenuOpen: Boolean = false,
-    // Overall's "Allocation by" (view 1): not saved, Asset type at each load and unlock (18); its choice layer.
-    val allocationBy: AllocationBy = AllocationBy.ASSET_TYPE,
+    // Overall's "Allocation by" (view 1): not saved, Sector at each load and unlock (18; CR13, 51, AC-78); its choice layer.
+    val allocationBy: AllocationBy = AllocationBy.SECTOR,
     val allocationMenuOpen: Boolean = false,
     // Allocation (view 4): the portfolio its chooser shows, not saved, and the chooser's layer (19).
     val allocationPortfolioId: String? = null,
@@ -1683,11 +1683,11 @@ class AppViewModel(
     fun onUnlocked() {
         readClock()
         refreshPrices()
-        // View 1: "Allocation by" is not saved; each unlock starts on Asset type (18).
+        // View 1: "Allocation by" is not saved; each unlock starts on Sector (18; CR13, 51, AC-78).
         // The choice layers close, as after 18; Settings' layers too (20, 21).
         mutableState.update {
             it.copy(
-                allocationBy = AllocationBy.ASSET_TYPE,
+                allocationBy = AllocationBy.SECTOR,
                 allocationMenuOpen = false,
                 portfolioChoiceOpen = false,
                 autoLockChoiceOpen = false,

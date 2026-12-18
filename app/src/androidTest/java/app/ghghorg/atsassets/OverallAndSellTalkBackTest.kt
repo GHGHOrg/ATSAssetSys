@@ -122,14 +122,25 @@ class OverallAndSellTalkBackTest {
         }
     }
 
+    // The net worth card's sentence: net worth, Investments, then (CR13, 51, AC-79) "Unrealized gain/loss, plus 80.00
+    // dollars, plus 6.67 percent", or minus at a loss: Example A's $80.00 over $1,200.00.
+    private fun card(
+        netWorth: String,
+        investments: String,
+        sign: Int,
+    ): String = text(
+        R.string.net_worth_unrealized_spoken,
+        text(R.string.net_worth_investments_spoken, text(R.string.net_worth_spoken, netWorth), investments),
+        text(R.string.spoken_label_dollars_percent, text(R.string.portfolio_unrealized_label), text(sign, "80.00"), text(sign, "6.67")),
+    )
+
     @Test
     fun overall_atAFreshPrice_readsNetWorthWithItsAgeLine_andThePortfolioRow() {
         val state = state(Screen.TABS, Price(BigDecimal("160"), close))
         composeRule.setContent { ATSAssetSystemTheme { OverallScreen(state, {}, {}) } }
         val age = text(R.string.portfolio_prices_as_of_spoken, "2026-10-29 16:00")
-        // CR5 (41), AC-68: net worth, then Investments, then the age line.
-        val card = text(R.string.net_worth_investments_spoken, text(R.string.net_worth_spoken, "10,880.00"), "1,280.00")
-        val netWorth = text(R.string.net_worth_prices_spoken, card, age)
+        // CR5 (41), AC-68: net worth, then Investments, CR13 (51, AC-79) the unrealized gain/loss in full, then the age line.
+        val netWorth = text(R.string.net_worth_prices_spoken, card("10,880.00", "1,280.00", R.string.spoken_plus), age)
         val row = text(R.string.overall_portfolio_row_spoken, "Portfolio P", "1,280.00", gain(R.string.spoken_plus))
         composeRule.onNode(hasContentDescription(netWorth)).assertExists()
         composeRule.onNode(hasContentDescription(row)).assertExists()
@@ -142,8 +153,7 @@ class OverallAndSellTalkBackTest {
         composeRule.setContent { ATSAssetSystemTheme { OverallScreen(state, {}, {}) } }
         // $9,600.00 cash and 8 × $140.00.
         val age = text(R.string.portfolio_prices_as_of_some_stale_spoken, "2026-10-29 16:00")
-        val card = text(R.string.net_worth_investments_spoken, text(R.string.net_worth_spoken, "10,720.00"), "1,120.00")
-        val netWorth = text(R.string.net_worth_prices_spoken, card, age)
+        val netWorth = text(R.string.net_worth_prices_spoken, card("10,720.00", "1,120.00", R.string.spoken_minus), age)
         val row = text(R.string.overall_portfolio_row_spoken, "Portfolio P", "1,120.00", gain(R.string.spoken_minus))
         composeRule.onNode(hasContentDescription(netWorth)).assertExists()
         composeRule.onNode(hasContentDescription(row)).assertExists()

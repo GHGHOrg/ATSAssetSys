@@ -486,10 +486,10 @@ class BackupFlowTest {
         vm.onBackupPlace(FakeTarget())
         val state = vm.state.value
         assertEquals(More.of(Instant.parse(now), newYork), state.more)
-        assertEquals(LastBackup("2026-10-09", "EDT"), state.more.lastBackup)
+        assertEquals(LastBackup("2026-10-09", "12:30:00", "EDT"), state.more.lastBackup)
         assertEquals(
             BackupModel(
-                lastBackup = LastBackup("2026-10-09", "EDT"),
+                lastBackup = LastBackup("2026-10-09", "12:30:00", "EDT"),
                 interrupted = false,
                 canBackUp = true,
                 blocked = null,
@@ -513,7 +513,7 @@ class BackupFlowTest {
         val interrupted = started(stored, clock = clockAt(now), zone = ZoneId.of("UTC"))
         assertTrue(interrupted.state.value.more.backupInterrupted)
         assertTrue(interrupted.state.value.backupScreen.interrupted)
-        assertEquals(LastBackup("2026-10-04", "UTC"), interrupted.state.value.more.lastBackup)
+        assertEquals(LastBackup("2026-10-04", "03:00:00", "UTC"), interrupted.state.value.more.lastBackup)
     }
 
     // C15: no zone is stored; the line follows the zone the phone is in when the app is shown again.

@@ -668,21 +668,22 @@
     <!-- Iteration 30 decision 3: in place of price_refresh_failed while no key is saved. -->
     <string name="price_refresh_no_key">No price source key. Showing last prices. Enter the key in Settings.</string>
     <!-- Iteration 31: Backup and restore (wireframe 10e frames A and B). Wording approved 2026-11-15 (D9; 31 file, section 12). -->
-    <!-- The export moment's date in the device's time zone and the zone's abbreviation (C15): no "ET" here (AC-09). -->
-    <string name="last_backup_on">Last backup: %1$s %2$s</string>
+    <!-- The export moment's date and, since CR13 (51; AC-77), its time hh:mm:ss in the device's time zone, and the zone's abbreviation (C15): no "ET" here (AC-09). -->
+    <string name="last_backup_on">Last backup: %1$s %2$s %3$s</string>
     <string name="backup_title">Backup and restore</string>
     <string name="backup_interrupted">The last backup was interrupted. Its file may be unfinished: do not use it. Back up again.</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_note">You choose where the file is saved. The file is not encrypted: keep it somewhere safe.</string>
     <string name="backup_no_data">Nothing to back up yet. Set the opening balance first.</string>
     <string name="backup_writing">Writing the backup file…</string>
-    <string name="backup_saved">Backup saved. Last backup: %1$s %2$s</string>
+    <string name="backup_saved">Backup saved. Last backup: %1$s %2$s %3$s</string>
     <string name="backup_not_saved">Backup not saved. The last backup date is unchanged.</string>
     <string name="backup_not_saved_file_remains">Backup not saved. The last backup date is unchanged. An unfinished file may remain where you chose to save it: do not use it, and delete it.</string>
     <string name="backup_saved_not_recorded">The backup file was written, but its date could not be saved, so the last backup date is unchanged. Back up again.</string>
     <!-- Iteration 32: Overall's backup reminder (wireframe 01 marker 1). Wording approved 2026-11-20 (D9; 32 file, section 12). Its button and result lines are iteration 31's. -->
     <string name="backup_due_never">Back up your data: you have never backed up.</string>
-    <string name="backup_due_old">Back up your data: the last backup was %1$s %2$s, more than 7 days ago.</string>
+    <!-- CR13 (51; AC-77): with the time, as every place that shows the last backup. -->
+    <string name="backup_due_old">Back up your data: the last backup was %1$s %2$s %3$s, more than 7 days ago.</string>
     <string name="backup_due_dismiss">Dismiss</string>
     <!-- Iteration 33b: the restore check (wireframe 10e frames A, C to F; spec section 8). Wording approved 2026-11-16 after the phone check (D9; 33b file, section 12 and 13.2). -->
     <string name="restore_note">Restore replaces all data and settings in the app with the contents of a backup file. Needs internet.</string>
@@ -847,6 +848,8 @@
     <!-- Iteration 41 (CR5): Investments in the net worth card on Overall and Net Worth (Total) (wireframe 01 marker 2; approved on the phone 2026-11-25, 41 file section 12). %1$s is net_worth_spoken. -->
     <string name="net_worth_investments">Investments</string>
     <string name="net_worth_investments_spoken">%1$s, investments, %2$s dollars</string>
+    <!-- Iteration 51 (CR13, AC-79): the card's sentence goes on with its unrealized line, read as a portfolio's summary line (label from portfolio_unrealized_label; D9, proposed, approved on the phone in step 15). %1$s is net_worth_investments_spoken. -->
+    <string name="net_worth_unrealized_spoken">%1$s, %2$s</string>
     <!-- Iteration 41 (CR5): About (wireframe 11; approved on the phone 2026-11-25, 41 file section 12). The app's name is app_name (ATS Dev in the development app). -->
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>

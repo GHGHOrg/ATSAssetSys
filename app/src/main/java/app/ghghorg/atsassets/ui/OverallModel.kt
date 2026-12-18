@@ -6,6 +6,7 @@ import app.ghghorg.atsassets.core.Holding
 import app.ghghorg.atsassets.core.Money
 import app.ghghorg.atsassets.core.Portfolio
 import app.ghghorg.atsassets.core.Price
+import app.ghghorg.atsassets.core.UnrealizedGains
 import app.ghghorg.atsassets.core.Valuation
 
 /*
@@ -21,15 +22,41 @@ data class OverallPortfolioRowModel(
 )
 
 /**
+ * CR13 (51), AC-79: the net worth card's unrealized gain/loss (wireframes 01 and 02 marker 1 or 2), shown as a portfolio's
+ * (CR6): [gain] with its percentage over the cost of the holdings that have one; [allAtCost] while there are shares and
+ * none of them has a price, for "(all holdings at cost)" (09 wording 4).
+ */
+data class NetWorthGainModel(
+    val gain: GainModel.Figure,
+    val allAtCost: Boolean,
+)
+
+/** CR13 (51): the card's unrealized line from K3's net worth figure (4.8); the same on Overall and Net Worth (Total). */
+object NetWorthGain {
+    fun of(
+        holdings: List<Holding>,
+        prices: Map<String, Price>,
+    ): NetWorthGainModel {
+        val withShares = holdings.filter { it.shares.signum() > 0 }
+        return NetWorthGainModel(
+            gain = HoldingDetail.gainOf(UnrealizedGains.ofNetWorth(holdings, prices)) as GainModel.Figure,
+            allAtCost = withShares.isNotEmpty() && withShares.none { prices[it.ticker] != null },
+        )
+    }
+}
+
+/**
  * Net worth (marker 2) as "$10,880.00" and its digits for TalkBack, the age of the oldest price used in it with "some
  * stale" (4.8; 16b decision 1), null when no price is used; the refresh state (markers 2 and 5; 16c decision 1); and the
- * portfolios in the order they were created. CR5 (41): [investments], the sum of every portfolio's value (4.8).
+ * portfolios in the order they were created. CR5 (41): [investments], the sum of every portfolio's value (4.8). CR13
+ * (51): [unrealized], net worth's unrealized gain/loss under Investments.
  */
 data class OverallModel(
     val netWorth: String,
     val spokenNetWorth: String,
     val investments: String,
     val spokenInvestments: String,
+    val unrealized: NetWorthGainModel,
     val prices: PricesAsOfModel?,
     val refresh: PriceRefreshModel,
     val portfolios: List<OverallPortfolioRowModel>,
@@ -68,6 +95,7 @@ object Overall {
             spokenNetWorth = shown.replace("$", ""),
             investments = investments,
             spokenInvestments = investments.substringAfter('$'),
+            unrealized = NetWorthGain.of(holdings, prices),
             prices = PortfolioFigures.pricesAsOf(holdings, prices),
             refresh = refresh,
             portfolios = portfolios.map { OverallPortfolioRowModel(it.id, it.name, PortfolioFigures.of(holdingsOf(it.id), prices, days)) },

@@ -12,12 +12,13 @@ import java.util.Locale
  */
 
 /**
- * The last backup as shown: the export moment's [date] (YYYY-MM-DD) in the device's zone, and that zone's abbreviation
- * [zone] as the platform gives it for that moment, a short name or an offset (C15). The only shown date that is not in
- * New York time, so it carries no "ET" (AC-09).
+ * The last backup as shown: the export moment's [date] (YYYY-MM-DD) and, since CR13 (51; AC-77), its [time] (hh:mm:ss in
+ * 24 hours) in the device's zone, and that zone's abbreviation [zone] as the platform gives it for that moment, a short
+ * name or an offset (C15). The only shown date that is not in New York time, so it carries no "ET" (AC-09).
  */
 data class LastBackup(
     val date: String,
+    val time: String,
     val zone: String,
 )
 
@@ -71,14 +72,19 @@ object Backups {
     // The zone's short name, or its offset where it has none; fixed English, whatever the phone's language.
     private val ZONE_NAME: DateTimeFormatter = DateTimeFormatter.ofPattern("zzz", Locale.US)
 
+    // CR13 (51): hh:mm:ss in 24 hours, the second cut off below (not rounded); ASCII digits whatever the phone's language.
+    private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
+
     /**
-     * [moment] as shown in [zone]: no zone is stored with a backup, so the same moment shows another date or
+     * [moment] as shown in [zone]: no zone is stored with a backup, so the same moment shows another date, time or
      * abbreviation after the phone's zone changes (C15). Null for no backup.
      */
     fun lastBackup(
         moment: Instant?,
         zone: ZoneId,
-    ): LastBackup? = moment?.atZone(zone)?.let { LastBackup(date = it.toLocalDate().toString(), zone = ZONE_NAME.format(it)) }
+    ): LastBackup? = moment?.atZone(zone)?.let {
+        LastBackup(date = it.toLocalDate().toString(), time = TIME.format(it), zone = ZONE_NAME.format(it))
+    }
 
     /**
      * The screen. Back up now is active only with data in the app, no export under way and no other save running; the

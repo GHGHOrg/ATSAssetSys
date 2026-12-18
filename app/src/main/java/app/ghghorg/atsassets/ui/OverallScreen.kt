@@ -75,6 +75,7 @@ fun OverallScreen(
                         spokenNetWorth = overall.spokenNetWorth,
                         investments = overall.investments,
                         spokenInvestments = overall.spokenInvestments,
+                        unrealized = overall.unrealized,
                         prices = overall.prices,
                         refresh = overall.refresh,
                         failedLineHere = false,
@@ -118,7 +119,7 @@ private fun BackupReminderBanner(
                 Text(text = stringResource(R.string.backup_due_never), style = typeStyle("body"), color = colors.text)
 
             model.due == BackupDue.OLD && last != null ->
-                Text(text = stringResource(R.string.backup_due_old, last.date, last.zone), style = typeStyle("body"), color = colors.text)
+                Text(text = stringResource(R.string.backup_due_old, last.date, last.time, last.zone), style = typeStyle("body"), color = colors.text)
         }
         if (model.due != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(tokenDp("spaceGap"))) {
@@ -132,8 +133,9 @@ private fun BackupReminderBanner(
 
 /**
  * Net worth on Overall (wireframe 01 marker 2) and on Net Worth (Total) (wireframe 02 marker 1), as the summary card (D-38):
- * the label, the 32 figure, Investments in 16, the 1-day line indented in condensed 12 in the summary card's own gain
- * color, and from the oldest price used "Prices as of … ET" with ", some stale" when any is (16b decision 1) in condensed
+ * the label, the 32 figure, Investments in 16, CR13 (51) the unrealized gain/loss in 16 as a portfolio's summary line
+ * (signed, its percentage, the summary card's own gain color, "(all holdings at cost)"), the 1-day line indented in
+ * condensed 12 in the summary card's own gain color, and from the oldest price used "Prices as of … ET" with ", some stale" when any is (16b decision 1) in condensed
  * 12, then "Updating prices" while a refresh runs (16c decision 1) and, with [failedLineHere], the failed line (Overall has
  * it under its rows, marker 5; Net Worth (Total) here, marker 1). TalkBack reads net worth and the age line as one sentence
  * that starts "Net worth" (AppStartTimingTest finds Overall by it). With [onOpen] the figure is a button that opens Net
@@ -145,6 +147,7 @@ internal fun NetWorthCard(
     spokenNetWorth: String,
     investments: String,
     spokenInvestments: String,
+    unrealized: NetWorthGainModel,
     prices: PricesAsOfModel?,
     refresh: PriceRefreshModel,
     failedLineHere: Boolean,
@@ -152,14 +155,20 @@ internal fun NetWorthCard(
     day: DayLineModel? = null,
 ) {
     val colors = AtsTheme.colors
-    // CR5 (41), AC-68: the sentence still starts "Net worth" (AppStartTimingTest), then reads Investments, then the 1-day
-    // line when there is one (AC-67).
+    val unrealizedLabel = stringResource(R.string.portfolio_unrealized_label)
+    val gain = unrealized.gain
+    // CR5 (41), AC-68: the sentence still starts "Net worth" (AppStartTimingTest), then reads Investments, CR13 (51, AC-79)
+    // the unrealized gain/loss in full, then the 1-day line when there is one (AC-67).
     val base =
         daySpoken(
             stringResource(
-                R.string.net_worth_investments_spoken,
-                stringResource(R.string.net_worth_spoken, spokenNetWorth),
-                spokenInvestments,
+                R.string.net_worth_unrealized_spoken,
+                stringResource(
+                    R.string.net_worth_investments_spoken,
+                    stringResource(R.string.net_worth_spoken, spokenNetWorth),
+                    spokenInvestments,
+                ),
+                summaryLineSpoken(unrealizedLabel, spoken(gain.spoken), gain.percent?.let { spoken(it.spoken) }, unrealized.allAtCost),
             ),
             day,
         )
@@ -207,6 +216,16 @@ internal fun NetWorthCard(
                 Text(text = stringResource(R.string.net_worth_investments), style = typeStyle("body"), color = colors.onSummaryMuted)
                 Text(text = investments, style = typeStyle("body"), color = colors.onSummary)
             }
+            // CR13 (51), wireframes 01 marker 2 and 02 marker 1: the unrealized gain/loss under Investments, as a
+            // portfolio's summary line (CR6), its figures moving under the label where they do not fit (C26).
+            SummaryLine(
+                label = unrealizedLabel,
+                amount = gainFigures(gain),
+                spokenAmount = spoken(gain.spoken),
+                atCost = unrealized.allAtCost,
+                amountColor = summaryGainColor(sign(gain)),
+                spokenPercent = gain.percent?.let { spoken(it.spoken) },
+            )
             // CR5 (41), wireframe 01 marker 2: the 1-day line, indented and smaller, under Investments.
             day?.let { DayLineRow(it, indented = true, onSummary = true) }
             if (prices != null) {

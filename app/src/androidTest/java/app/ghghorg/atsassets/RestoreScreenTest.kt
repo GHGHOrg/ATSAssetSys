@@ -328,7 +328,7 @@ class RestoreOverDataTalkBackTest {
     @Test
     fun step4_afterTheExport_saysBackupSaved() {
         show(step4Model("", outcome = BackupOutcome.SAVED))
-        composeRule.onNodeWithText(restoreText(R.string.backup_saved, "2026-10-26", "UTC")).performScrollTo().assertExists()
+        composeRule.onNodeWithText(restoreText(R.string.backup_saved, "2026-10-26", "12:00:00", "UTC")).performScrollTo().assertExists()
         composeRule.onNode(button(R.string.backup_now)).performScrollTo().assertIsEnabled()
     }
 

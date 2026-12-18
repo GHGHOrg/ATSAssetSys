@@ -346,7 +346,7 @@ class RestoreModelTest {
         )
         val empty = step4("")
         val confirm = requireNotNull(empty.confirm)
-        assertEquals(RestoreConfirmModel("", canReplace = false, canBackUp = true, writing = false, outcome = null, lastBackup = LastBackup("2026-10-26", "Z")), confirm)
+        assertEquals(RestoreConfirmModel("", canReplace = false, canBackUp = true, writing = false, outcome = null, lastBackup = LastBackup("2026-10-26", "12:00:00", "Z")), confirm)
         assertEquals("5", empty.totalSteps)
         assertTrue(empty.backEnabled)
         assertNull(empty.summary)

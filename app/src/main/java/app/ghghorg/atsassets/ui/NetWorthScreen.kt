@@ -60,6 +60,7 @@ fun NetWorthScreen(
                     spokenNetWorth = model.spokenNetWorth,
                     investments = model.investments,
                     spokenInvestments = model.spokenInvestments,
+                    unrealized = model.unrealized,
                     prices = model.prices,
                     refresh = model.refresh,
                     failedLineHere = true,

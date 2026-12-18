@@ -144,6 +144,30 @@ class UnrealizedGainTest {
         assertEquals(null, none.percent)
     }
 
+    // AC-79 (CR13, 4.8): net worth's is every portfolio's summed over the cost of the holdings that have one; a "no price"
+    // holding in another portfolio (cost $800) is left out of both, so Example A stays at $80 over $1,200 (+6.67%).
+    @Test
+    fun netWorth_sumsEveryPortfolio_andLeavesANoPriceHoldingOutOfBoth() {
+        val xyz = Holding("p2", "XYZ", dollars(5), dollars(800))
+        val gain = UnrealizedGains.ofNetWorth(listOf(aapl, xyz), mapOf("AAPL" to price("160")))
+        assertEquals(UnrealizedGain(dollars(80), dollars(1_200)), gain)
+        assertEquals(fraction(1, 15), gain.percent)
+        // Two portfolios priced: $80 over $1,200 and $0 over $400 are $80 over $1,600 (its own ratio, 1/20).
+        val msft = Holding("p2", "MSFT", dollars(1), dollars(400))
+        val both = UnrealizedGains.ofNetWorth(listOf(aapl, msft), mapOf("AAPL" to price("160"), "MSFT" to price("400")))
+        assertEquals(UnrealizedGain(dollars(80), dollars(1_600)), both)
+        assertEquals(fraction(1, 20), both.percent)
+    }
+
+    // AC-79: at $140, −$80.00 over $1,200.00; with no holding at all, $0.00 over $0.00 and no percentage.
+    @Test
+    fun netWorth_aLoss_andNoHolding() {
+        assertEquals(fraction(-1, 15), UnrealizedGains.ofNetWorth(listOf(aapl), mapOf("AAPL" to price("140"))).percent)
+        val none = UnrealizedGains.ofNetWorth(emptyList(), emptyMap())
+        assertEquals(UnrealizedGain(Fraction.ZERO, Fraction.ZERO), none)
+        assertEquals(null, none.percent)
+    }
+
     // Exact (4.10): a gain of $1 on $3 is 1/3, not 0.3333.
     @Test
     fun thePercentage_isExact() {

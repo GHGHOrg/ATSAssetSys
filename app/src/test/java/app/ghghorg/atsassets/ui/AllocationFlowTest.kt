@@ -63,11 +63,11 @@ class AllocationFlowTest {
         storedInstruments = listOf(Instrument("AAPL", AssetType.STOCK, true, Price(BigDecimal("160"), at)))
     }
 
-    // AC-43: Overall starts on Asset type; the choice is kept while the app is open.
+    // AC-78 (CR13, 51): Overall starts on Sector (it was Asset type, AC-43); the choice is kept while the app is open.
     @Test
-    fun theChoice_startsOnAssetType_andIsKeptAcrossTabs() {
+    fun theChoice_startsOnSector_andIsKeptAcrossTabs() {
         val vm = started(store())
-        assertEquals(AllocationBy.ASSET_TYPE, vm.state.value.allocationBy)
+        assertEquals(AllocationBy.SECTOR, vm.state.value.allocationBy)
         vm.openAllocationMenu()
         assertTrue(vm.state.value.allocationMenuOpen)
         vm.chooseAllocation(AllocationBy.HOLDING)
@@ -78,15 +78,25 @@ class AllocationFlowTest {
         assertEquals(AllocationBy.HOLDING, vm.state.value.allocationBy)
     }
 
-    // View 1: not saved, so each unlock starts on Asset type again, with the layer closed.
+    // View 1, AC-78: not saved, so each unlock starts on Sector again, with the layer closed.
     @Test
-    fun anUnlock_goesBackToAssetType_andClosesTheLayer() {
+    fun anUnlock_goesBackToSector_andClosesTheLayer() {
         val vm = started(store())
         vm.chooseAllocation(AllocationBy.PORTFOLIO)
         vm.openAllocationMenu()
         vm.onUnlocked()
-        assertEquals(AllocationBy.ASSET_TYPE, vm.state.value.allocationBy)
+        assertEquals(AllocationBy.SECTOR, vm.state.value.allocationBy)
         assertFalse(vm.state.value.allocationMenuOpen)
+    }
+
+    // AC-78: also after Asset type was picked before the lock.
+    @Test
+    fun anUnlock_afterAssetTypeWasPicked_goesBackToSector() {
+        val vm = started(store())
+        vm.chooseAllocation(AllocationBy.ASSET_TYPE)
+        assertEquals(AllocationBy.ASSET_TYPE, vm.state.value.allocationBy)
+        vm.onUnlocked()
+        assertEquals(AllocationBy.SECTOR, vm.state.value.allocationBy)
     }
 
     // Back or a tap outside closes the layer; while it is open, net worth and the rows under it do not open the screen.
@@ -98,7 +108,7 @@ class AllocationFlowTest {
         assertEquals(Screen.TABS, vm.state.value.screen)
         vm.closeAllocationMenu()
         assertFalse(vm.state.value.allocationMenuOpen)
-        assertEquals(AllocationBy.ASSET_TYPE, vm.state.value.allocationBy)
+        assertEquals(AllocationBy.SECTOR, vm.state.value.allocationBy)
         vm.openNetWorth()
         assertEquals(Screen.NET_WORTH, vm.state.value.screen)
     }

@@ -30,6 +30,8 @@ import app.ghghorg.atsassets.ui.AppState
 import app.ghghorg.atsassets.ui.HoldingActions
 import app.ghghorg.atsassets.ui.HoldingDetailScreen
 import app.ghghorg.atsassets.ui.HoldingTab
+import app.ghghorg.atsassets.ui.NetWorthActions
+import app.ghghorg.atsassets.ui.NetWorthScreen
 import app.ghghorg.atsassets.ui.OverallScreen
 import app.ghghorg.atsassets.ui.PortfolioScreen
 import app.ghghorg.atsassets.ui.PortfolioScreenActions
@@ -56,7 +58,7 @@ import java.time.LocalDate
  * font, upright and turned. A large gain, "+$666,660.00 (+66.67%)", so the figures are as long as they get here. Each row,
  * card and header that shows it reads it in full for TalkBack and lies within the screen's width; where the figures' own
  * text is in the tree (the sell lot list), it is not cut off and ends at the card's right edge. The wrap itself is seen
- * on the phone (step 6).
+ * on the phone (step 6). CR13 (51, AC-79): the net worth card's unrealized line on Overall and Net Worth (Total) too.
  */
 
 @RunWith(AndroidJUnit4::class)
@@ -78,6 +80,9 @@ class GainPercentLargestFontPortraitTest {
 
     @Test
     fun overall_portfolioRow() = composeRule.checkOverall(landscape = false)
+
+    @Test
+    fun netWorth_card() = composeRule.checkNetWorth(landscape = false)
 
     @Test
     fun portfolios_row() = composeRule.checkPortfolios(landscape = false)
@@ -105,6 +110,9 @@ class GainPercentLargestFontLandscapeTest {
 
     @Test
     fun overall_portfolioRow() = composeRule.checkOverall(landscape = true)
+
+    @Test
+    fun netWorth_card() = composeRule.checkNetWorth(landscape = true)
 
     @Test
     fun portfolios_row() = composeRule.checkPortfolios(landscape = true)
@@ -212,7 +220,14 @@ private fun GainRule.checkPortfolio(landscape: Boolean) {
 
 private fun GainRule.checkOverall(landscape: Boolean) {
     show(landscape) { OverallScreen(bigState(Screen.TABS), {}, {}) }
-    assertGainRead("Big")
+    // The portfolio row, and CR13 (51, AC-79) the net worth card's unrealized line, read in the card's one sentence.
+    assertGainRead("Big", string(R.string.net_worth_label))
+}
+
+// CR13 (51, AC-79): Net Worth (Total)'s card, the same line as Overall's.
+private fun GainRule.checkNetWorth(landscape: Boolean) {
+    show(landscape) { NetWorthScreen(bigState(Screen.NET_WORTH), NetWorthActions({}, {})) }
+    assertGainRead(string(R.string.portfolio_unrealized_label))
 }
 
 private fun GainRule.checkPortfolios(landscape: Boolean) {

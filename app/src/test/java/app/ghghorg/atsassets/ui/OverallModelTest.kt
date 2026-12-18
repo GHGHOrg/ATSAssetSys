@@ -48,6 +48,16 @@ class OverallModelTest {
                 // CR5 (41), AC-68: Portfolio P $1,280.00 plus Portfolio Q $400.00.
                 investments = "$1,680.00",
                 spokenInvestments = "1,680.00",
+                // CR13 (51), AC-79: $80.00 on AAPL and $0.00 on MSFT, over $1,200.00 + $400.00.
+                unrealized =
+                NetWorthGainModel(
+                    GainModel.Figure(
+                        "+$80.00",
+                        SpokenFigure("80.00", FigureSign.PLUS),
+                        PercentFigure("+5.00%", SpokenFigure("5.00", FigureSign.PLUS)),
+                    ),
+                    allAtCost = false,
+                ),
                 prices = PricesAsOfModel("2026-10-28 16:00", someStale = false),
                 refresh = refresh,
                 portfolios =
@@ -79,6 +89,9 @@ class OverallModelTest {
         assertEquals("$1,200.00", model.portfolios.single().figures.value)
         // CR5 (41), 4.8: a holding with no price counts at its cost in Investments too.
         assertEquals("$1,200.00", model.investments)
+        // CR13 (51), AC-79: the card's unrealized line is $0.00, all holdings at cost.
+        val zero = GainModel.Figure("$0.00", SpokenFigure("0.00", FigureSign.NONE), null)
+        assertEquals(NetWorthGainModel(zero, allAtCost = true), model.unrealized)
     }
 
     @Test

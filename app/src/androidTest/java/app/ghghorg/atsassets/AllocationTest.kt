@@ -82,11 +82,11 @@ class AllocationChoiceFocusTest {
             composeRule.waitUntil(10_000) { composeRule.onAllNodes(button(R.string.confirm_button)).fetchSemanticsNodes().isEmpty() }
         }
         composeRule.onNode(isSelectable() and hasText(string(R.string.overall_title))).performClick()
-        // Each unlock starts on Asset type (view 1).
-        composeRule.waitUntil(5_000) { composeRule.onAllNodes(choiceButton(R.string.allocation_asset_type)).fetchSemanticsNodes().isNotEmpty() }
+        // Each unlock starts on Sector (view 1; CR13, 51, AC-78), in the app as started.
+        composeRule.waitUntil(5_000) { composeRule.onAllNodes(choiceButton(R.string.allocation_sector)).fetchSemanticsNodes().isNotEmpty() }
         val holding = hasText(string(R.string.allocation_holding)) and hasClickAction()
         composeRule.assertFocusHeld("the Allocation by choice") {
-            composeRule.onNode(choiceButton(R.string.allocation_asset_type)).performScrollTo().performClick()
+            composeRule.onNode(choiceButton(R.string.allocation_sector)).performScrollTo().performClick()
             composeRule.waitUntil(5_000) { composeRule.onAllNodes(holding).fetchSemanticsNodes().isNotEmpty() }
         }
         composeRule.onNode(holding).performClick()

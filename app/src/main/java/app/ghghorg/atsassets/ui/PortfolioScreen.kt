@@ -281,9 +281,29 @@ private fun PricesAsOfLine(prices: PricesAsOfModel) {
     )
 }
 
-/** A 16 line of the summary card: its label on the left in the card's label color, its figure on the right. */
+/**
+ * What TalkBack reads for a summary line: its label, its figure in dollars, its percentage when it has one, and "all
+ * holdings at cost" with [atCost]. CR13 (51): the net worth card reads its unrealized line with it too.
+ */
 @Composable
-private fun SummaryLine(
+internal fun summaryLineSpoken(
+    label: String,
+    spokenAmount: String,
+    spokenPercent: String?,
+    atCost: Boolean,
+): String {
+    val base =
+        spokenPercent?.let { stringResource(R.string.spoken_label_dollars_percent, label, spokenAmount, it) }
+            ?: stringResource(R.string.spoken_label_dollars, label, spokenAmount)
+    return if (atCost) stringResource(R.string.portfolio_row_at_cost_spoken, base) else base
+}
+
+/**
+ * A 16 line of the summary card: its label on the left in the card's label color, its figure on the right. CR13 (51):
+ * also the net worth card's unrealized line, where the card's one sentence (clearAndSetSemantics) hides this line's own.
+ */
+@Composable
+internal fun SummaryLine(
     label: String,
     amount: String,
     spokenAmount: String,
@@ -292,10 +312,7 @@ private fun SummaryLine(
     spokenPercent: String? = null,
 ) {
     val colors = AtsTheme.colors
-    val base =
-        spokenPercent?.let { stringResource(R.string.spoken_label_dollars_percent, label, spokenAmount, it) }
-            ?: stringResource(R.string.spoken_label_dollars, label, spokenAmount)
-    val spoken = if (atCost) stringResource(R.string.portfolio_row_at_cost_spoken, base) else base
+    val spoken = summaryLineSpoken(label, spokenAmount, spokenPercent, atCost)
     Column(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
         // CR6 (43): the figure stays at the right edge, beside the label or under it (C26).
         StartEndRow(

@@ -266,7 +266,7 @@ class RestoreOverDataFlowTest {
         vm.onBackupPlace(FakeTarget())
         val confirm = requireNotNull(vm.state.value.restoreScreen?.confirm)
         assertEquals(BackupOutcome.SAVED, confirm.outcome)
-        assertEquals(LastBackup("2026-10-26", "Z"), confirm.lastBackup)
+        assertEquals(LastBackup("2026-10-26", "12:00:00", "Z"), confirm.lastBackup)
         assertTrue(confirm.canReplace)
     }
 
