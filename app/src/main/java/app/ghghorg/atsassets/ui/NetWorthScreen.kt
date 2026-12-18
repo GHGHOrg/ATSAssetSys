@@ -31,6 +31,8 @@ import app.ghghorg.atsassets.ui.theme.typeStyle
 class NetWorthActions(
     val onBack: () -> Unit,
     val onRefresh: () -> Unit,
+    // CR13 (51 step 12): the chart's gestures.
+    val chart: ChartActions = ChartActions(),
 )
 
 /**
@@ -39,7 +41,8 @@ class NetWorthActions(
  * its age line, "Updating prices" and the failed line (marker 1), then the composition (marker 2), or with net worth of
  * $0.00 one plain line (marker 6; decision 4). One scrolling screen; pulling down refreshes the prices (decision 2). Back
  * returns to Overall or More. Under the composition the breakdowns by asset type, portfolio and holding (18), then sector
- * and geography (23b), each under its section heading.
+ * and geography (23b), each under its section heading. CR13 (51 step 12): between the card and the composition, net worth
+ * over time and the month-end list (NetWorthChart.kt).
  */
 @Composable
 fun NetWorthScreen(
@@ -66,6 +69,9 @@ fun NetWorthScreen(
                     failedLineHere = true,
                     day = model.day,
                 )
+                // CR13 (51 step 12; markers 7 to 9): net worth over time and the month-end list, whenever the opening
+                // balance exists, also at $0.00.
+                state.netWorthHistory?.let { NetWorthHistorySection(it, actions.chart) }
                 val composition = model.composition
                 if (composition == null) {
                     Text(text = stringResource(R.string.net_worth_zero), style = typeStyle("body"), color = AtsTheme.colors.text)

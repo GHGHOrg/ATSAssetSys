@@ -668,6 +668,22 @@
     <!-- Iteration 51 (CR13; C37; wireframe 10f marker 4): the history key's row and its clear question; the entry's other texts take the source's name. Proposed (D9), approved on the phone in step 15. -->
     <string name="settings_history_key">History key</string>
     <string name="settings_history_key_spoken">History key, %1$s</string>
+    <!-- Iteration 51 (CR13; view 2; wireframe 02 markers 7 to 9; AC-81): net worth over time and the month-end list. Proposed (D9), approved on the phone in step 15. -->
+    <string name="net_worth_history_heading">Net worth over time</string>
+    <string name="net_worth_history_spoken">Net worth from %1$s to %2$s: from %3$s dollars to %4$s dollars; highest %5$s dollars, lowest %6$s dollars</string>
+    <string name="net_worth_history_spoken_at_cost">%1$s; some days valued at cost</string>
+    <string name="net_worth_history_dashes">Dashed: valued at cost (no past price)</string>
+    <string name="net_worth_history_updating">Updating past prices…</string>
+    <string name="net_worth_history_failed">Past prices could not be updated. Showing those kept.</string>
+    <string name="net_worth_history_no_key">No history key. Past days are valued at cost until you add one in Settings.</string>
+    <string name="net_worth_history_day">%1$s ET</string>
+    <string name="net_worth_history_at_cost">valued at cost</string>
+    <string name="net_worth_history_day_spoken">%1$s Eastern Time, net worth %2$s dollars</string>
+    <string name="net_worth_history_day_at_cost_spoken">%1$s Eastern Time, net worth %2$s dollars, valued at cost</string>
+    <string name="month_end_heading">Month-end</string>
+    <string name="month_end_row_spoken">%1$s, %2$s dollars, change %3$s dollars</string>
+    <string name="month_end_first_row_spoken">%1$s, %2$s dollars</string>
+    <string name="month_end_at_cost_spoken">%1$s, valued at cost</string>
     <string name="history_key_clear_question">Clear the key? Net worth over time gets no more past prices until a key is saved.</string>
     <!-- Iteration 30 decision 3: in place of price_refresh_failed while no key is saved. -->
     <string name="price_refresh_no_key">No price source key. Showing last prices. Enter the key in Settings.</string>

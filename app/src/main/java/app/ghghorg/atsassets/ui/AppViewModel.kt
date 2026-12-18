@@ -52,6 +52,7 @@ import app.ghghorg.atsassets.core.Lot
 import app.ghghorg.atsassets.core.LotChoice
 import app.ghghorg.atsassets.core.MarketDate
 import app.ghghorg.atsassets.core.Money
+import app.ghghorg.atsassets.core.NetWorthPoint
 import app.ghghorg.atsassets.core.OpeningBalance
 import app.ghghorg.atsassets.core.OpeningBalanceError
 import app.ghghorg.atsassets.core.OpeningBalanceResult
@@ -818,6 +819,12 @@ data class AppState(
     val listHoldings: List<Pair<String, String>> = KeptFields.listHoldings(transactions, today),
     // 26: K3's realized gains for the From and To typed, each end empty or not a date counting as open (decision 3).
     val realizedGains: RealizedReport = KeptFields.realizedGains(transactions, portfolios, gainsFromText, gainsToText),
+    // CR13 (51 step 12): K3's net worth on each day from the opening balance to today, today's at 0 (the chart puts in
+    // the card's figure), so a price refresh does not work the history out again.
+    val historyPoints: List<NetWorthPoint> = KeptFields.historyPoints(entries, transactions, closes, today),
+    // CR13 (51 step 12): the chart's range in view (null: the opening range) and the tapped day; not saved (view 2).
+    val chartView: ChartView? = null,
+    val chartTapped: LocalDate? = null,
     // The inputs the kept fields above were worked out from.
     val keptFrom: KeptInputs =
         KeptInputs(
@@ -838,9 +845,17 @@ data class AppState(
             instruments = instruments,
             gainsFromText = gainsFromText,
             gainsToText = gainsToText,
+            closes = closes,
         ),
 ) {
     val shownPortfolio: Portfolio? get() = portfolioId?.let { id -> portfolios.firstOrNull { it.id == id } }
+
+    /**
+     * CR13 (51 step 12): net worth over time and the month-end list as Net Worth (Total) draws them (view 2; CR2), null
+     * before the opening balance. The no-key line shows while no history key is saved (C37).
+     */
+    val netWorthHistory: NetWorthHistoryModel?
+        get() = NetWorthHistoryView.of(historyPoints, netWorth, today, chartView, chartTapped, historyRefreshing, historyFailed, !historyKeySet)
 
     /** 29: the Delete dialog as the screen draws it (CR2), while it is open. */
     val deleteDialogModel: DeleteDialogModel? get() = deleteDialog?.let { PortfolioDeletions.dialog(it, saving) }
@@ -2126,7 +2141,44 @@ class AppViewModel(
         val current = mutableState.value
         if (current.screen != Screen.TABS || current.tab !in setOf(Tab.OVERALL, Tab.MORE)) return
         if (current.buySellMenuOpen || current.buyNotice != null || current.portfolioDialog != null || current.allocationMenuOpen) return
-        mutableState.update { it.copy(screen = Screen.NET_WORTH) }
+        // CR13 (51 step 12): the chart opens on its opening range, with no day tapped (view 2: not saved).
+        mutableState.update { it.copy(screen = Screen.NET_WORTH, chartView = null, chartTapped = null) }
+    }
+
+    /**
+     * CR13 (51 step 12; view 2, your decision of 2026-12-18): a drag on the chart of [dragged] times its width (a finger
+     * moving right is above 0): the range in view moves along the timeline. Only on Net Worth (Total).
+     */
+    fun onChartDrag(dragged: Float) {
+        val current = mutableState.value
+        if (current.screen != Screen.NET_WORTH) return
+        val (first, view) = chartRange(current) ?: return
+        mutableState.update { it.copy(chartView = ChartViews.panned(view, dragged, first, current.today)) }
+    }
+
+    /** A pinch ([zoom] below 1) or spread (above 1) around [focus], a share of the width. Only on Net Worth (Total). */
+    fun onChartZoom(
+        zoom: Float,
+        focus: Float,
+    ) {
+        val current = mutableState.value
+        if (current.screen != Screen.NET_WORTH) return
+        val (first, view) = chartRange(current) ?: return
+        mutableState.update { it.copy(chartView = ChartViews.zoomed(view, zoom, focus, first, current.today)) }
+    }
+
+    /** A tap at [at], a share of the width: that day is marked and its figures shown. Only on Net Worth (Total). */
+    fun onChartTap(at: Float) {
+        val current = mutableState.value
+        if (current.screen != Screen.NET_WORTH) return
+        val (_, view) = chartRange(current) ?: return
+        mutableState.update { it.copy(chartTapped = ChartViews.dayAt(view, at)) }
+    }
+
+    // The opening balance's date and the range in view now; null with no chart.
+    private fun chartRange(state: AppState): Pair<LocalDate, ChartView>? {
+        val first = state.historyPoints.firstOrNull()?.date ?: return null
+        return first to (state.chartView ?: ChartViews.opening(first, state.today))
     }
 
     /** "Allocation by" (view 1): opens its choice layer, drawn in the window; on Overall only, not over another layer. */
