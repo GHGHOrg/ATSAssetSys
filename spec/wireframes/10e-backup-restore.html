@@ -44,13 +44,13 @@ p,li{font-size:15px}
 <body>
 <main>
 <h1>Wireframe 10e: Backup export and restore (entry flows, part E)</h1>
-<p class="note">Status: approved. Companion to spec.md section 6 (entry flows), section 8 (restore steps, rejection reasons, report) and section 9 (last backup, reminder). All wording is placeholder (D9, decided in Build). Colors are placeholders. Index of all wireframes: README.md in this folder. Restore is a short wizard, one screen per step. The bottom bar is always visible; the highlighted tab is More, where the flow starts. Figures: Example A is the app now, and spec/example-backup.csv is the file. The Android file pickers are system screens and are not drawn.</p>
+<p class="note">Status: approved. CR13 changes (markers 1 and 6: the last backup with its time, hh:mm:ss) approved 2026-12-18. Companion to spec.md section 6 (entry flows), section 8 (restore steps, rejection reasons, report) and section 9 (last backup, reminder). All wording is placeholder (D9, decided in Build). Colors are placeholders. Index of all wireframes: README.md in this folder. Restore is a short wizard, one screen per step. The bottom bar is always visible; the highlighted tab is More, where the flow starts. Figures: Example A is the app now, and spec/example-backup.csv is the file. The Android file pickers are system screens and are not drawn.</p>
 <div class="pair">
 <div>
 <p class="cap">Frame A: Backup/restore screen (More)</p>
 <div class="ph">
 <p class="title">&lt; Backup and restore</p>
-<div class="bx"><span class="n">1</span><p class="lb">Last backup</p><p class="t">2026-10-04 JST</p><p class="lb">Or "never backed up".</p></div>
+<div class="bx"><span class="n">1</span><p class="lb">Last backup</p><p class="t">2026-10-04 14:32:05 JST</p><p class="lb">Or "never backed up".</p></div>
 <div style="position:relative"><span class="btn pri">Back up now</span><span class="n" style="top:-10px;right:auto;left:90px">2</span></div>
 <div class="bx"><span class="n">3</span><p class="lb">Restore replaces all data and settings in the app with the contents of a backup file. Needs internet.</p>
 <div style="margin-top:6px"><span class="btn">Restore from backup file</span></div></div>
@@ -66,7 +66,7 @@ p,li{font-size:15px}
 <p class="title">&lt; Backup and restore</p>
 <div class="bx"><span class="n">5</span><p class="lb" style="margin:0">Android's file screen opens. You choose where to save. Suggested name: backup-2026-10-09.csv</p></div>
 <div class="bx"><span class="n">6</span>
-<p class="msg">Backup saved. Last backup: 2026-10-09 JST</p>
+<p class="msg">Backup saved. Last backup: 2026-10-09 21:07:43 JST</p>
 <p class="msg">Backup not saved. The last backup date is unchanged.</p>
 <p class="lb" style="margin:0">One or the other, plain text. Only a completed export counts.</p></div>
 <div style="flex:1"></div>
@@ -154,12 +154,12 @@ p,li{font-size:15px}
 </div>
 <h2>Markers</h2>
 <ol>
-<li>Last backup line, as in More (section 9): the export moment in the device's time zone with its abbreviation (C15), or "never backed up".</li>
+<li>Last backup line, as in More (section 9): the export moment in the device's time zone, its time as hh:mm:ss in 24 hours (CR13), with the zone's abbreviation (C15), or "never backed up".</li>
 <li>Back up now starts the export, the same action as the button on the Overall banner. Android's file screen lets you choose the location (frame B, marker 5).</li>
 <li>Restore from backup file starts the wizard at step 1. The line says it replaces everything and needs internet.</li>
 <li>Offline, Restore is inactive (disabled: 38% with a solid outline (CR7), not tappable, read by TalkBack as unavailable) and a line says why. The wizard cannot be started (section 8, step 1).</li>
 <li>The export writes one file in the format of section 8 to the place you choose. Suggested name backup-YYYY-MM-DD.csv (device time zone, C15).</li>
-<li>Result of an export: plain text. Only a completed export updates the last backup date; a cancelled or failed export says so and changes nothing (G2).</li>
+<li>Result of an export: plain text. Only a completed export updates the last backup date and time (CR13); a cancelled or failed export says so and changes nothing (G2).</li>
 <li>Step 1: Choose file opens Android's file screen; the file name is shown, and Check file starts step 2. The app reads only the file you pick.</li>
 <li>The date note of section 6 sits next to the date format help. Design addition: the format help line.</li>
 <li>Step 2: two phases, reading and rule checks, then verifying every ticker still held at the end of the file with the price source selected before the restore (D6). Verification starts only if the first phase found no errors (section 8, steps 2 and 3). Cancel returns to step 1. Nothing is deleted.</li>
