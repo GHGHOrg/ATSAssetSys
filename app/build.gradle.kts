@@ -21,9 +21,10 @@ android {
         minSdk = 33
         targetSdk = 37
         // 38a decisions 2 and 2d: MAJOR.MINOR.PATCH; the first release (38c) is 0.38.0, the first productive one (40)
-        // 1.0.0. versionCode rises with every build that is installed.
-        versionCode = 59
-        versionName = "1.4.1"
+        // 1.0.0. versionCode rises with every build that is installed. 2.0.0 (51, CR13): MAJOR, for the milestone (net
+        // worth over time) and for the backup format raised to 2, which a 1.x release cannot read (CLAUDE.md section 4).
+        versionCode = 60
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -47,7 +48,7 @@ android {
         // 10 minutes for the backup reminder (BackupDueDebugTest).
         debug {
             applicationIdSuffix = ".debug"
-            // 38a decision 2a: the development app shows x.y.z-dev.n, n its versionCode (1.4.1-dev.59).
+            // 38a decision 2a: the development app shows x.y.z-dev.n, n its versionCode (2.0.0-dev.60).
             versionNameSuffix = "-dev.${defaultConfig.versionCode}"
             buildConfigField("long", "BACKUP_DUE_AFTER_MINUTES", "10L")
         }
