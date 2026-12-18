@@ -37,5 +37,14 @@ object UnrealizedGains {
     /** The sum of [gains], leaving out the ones with none; $0.00 over $0.00 when none has one (4.8). */
     fun total(gains: List<UnrealizedGain?>): UnrealizedGain = gains.filterNotNull().fold(NONE) { sum, it -> sum + it }
 
+    /**
+     * Net worth's unrealized gain/loss (CR13, 51; 4.8): the sum over every portfolio's [holdings], each at its price in
+     * [prices] (by ticker); a holding with "no price" is left out of both, and cash has none.
+     */
+    fun ofNetWorth(
+        holdings: List<Holding>,
+        prices: Map<String, Price>,
+    ): UnrealizedGain = total(holdings.map { ofHolding(it, prices[it.ticker]) })
+
     private val NONE = UnrealizedGain(Fraction.ZERO, Fraction.ZERO)
 }

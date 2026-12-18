@@ -13,7 +13,11 @@ import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.Classification
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HiddenHolding
+import app.ghghorg.atsassets.core.HistoryAnswer
+import app.ghghorg.atsassets.core.HistoryRequest
+import app.ghghorg.atsassets.core.HistorySource
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
 import app.ghghorg.atsassets.core.ListResult
@@ -109,6 +113,7 @@ class AppViewModelTest {
             clock = clockAt("2026-10-26T12:00:00Z"),
             newId = { "c1" },
             priceSource = FakeSource(),
+            historySource = FakeHistory(),
             isOnline = { true },
         )
         vm.start()
@@ -1616,6 +1621,7 @@ internal fun started(
     newId: () -> String = { "c1" },
     zone: ZoneId = ZoneOffset.UTC,
     backupDueAfter: Duration = BackupReminder.AFTER,
+    history: FakeHistory = FakeHistory(),
 ): AppViewModel {
     val vm =
         AppViewModel(
@@ -1623,12 +1629,55 @@ internal fun started(
             clock = clock,
             newId = newId,
             priceSource = source,
+            historySource = history,
             isOnline = online,
             deviceZone = { zone },
             backupDueAfter = backupDueAfter,
+            // CR13 (51 step 11): the history fetch's pacing does not wait in a test.
+            historyPause = {},
         )
     vm.start()
     return vm
+}
+
+/**
+ * CR13 (51 step 11): a history source in memory, as Massive behaves: with no key in use it sends nothing and answers
+ * NoKey; with one it answers [answers] by ticker (no closes when not given) and records each request; [check] answers a
+ * key test, each tested key recorded; [gate] makes a request wait.
+ */
+internal class FakeHistory(
+    var answers: Map<String, HistoryAnswer> = emptyMap(),
+    var check: KeyCheck = KeyCheck.Accepted,
+    var gate: CompletableDeferred<Unit>? = null,
+) : HistorySource {
+    override val name = "History stand-in"
+    val usedKeys = mutableListOf<String?>()
+    var keyInUse: String? = null
+    val asked = mutableListOf<HistoryRequest>()
+    val checked = mutableListOf<String>()
+
+    override fun useKey(key: String?) {
+        usedKeys.add(key)
+        keyInUse = key
+    }
+
+    override fun earliest(today: LocalDate): LocalDate = today.minusYears(2)
+
+    override suspend fun checkKey(key: String): KeyCheck {
+        checked.add(key)
+        return check
+    }
+
+    override suspend fun closes(
+        ticker: String,
+        from: LocalDate,
+        to: LocalDate,
+    ): HistoryAnswer {
+        if (keyInUse.isNullOrEmpty()) return HistoryAnswer.NoKey
+        asked.add(HistoryRequest(ticker, from, to))
+        gate?.await()
+        return answers[ticker] ?: HistoryAnswer.Closes(emptyList())
+    }
 }
 
 /** A price source in memory: it answers [answer] and records each ticker asked; [gate] makes it wait. */
@@ -1783,6 +1832,9 @@ internal class FakeStore(
         storedInstruments = instruments.map { Instrument(it.ticker, it.assetType, verified = true) }
         storedPriceKey = null
         storedBackupState = BackupState()
+        // CR13 (51 step 10): the file's closes replace the kept ones, and the history key is deleted (section 8, step 7).
+        storedCloses = records.closes
+        storedHistoryKey = null
     }
 
     override suspend fun saveCashEntries(entries: List<CashEntry>) {
@@ -2047,6 +2099,40 @@ internal class FakeStore(
         (priceKeySaveError ?: saveError)?.let { throw it }
         savedPriceKeys.add(key)
         storedPriceKey = key
+    }
+
+    // CR13 (51): the history key, none from the start; each save as given (null is a clear).
+    var storedHistoryKey: String? = null
+    val savedHistoryKeys = mutableListOf<String?>()
+
+    override suspend fun loadHistoryKey(): String? {
+        loadError?.let { throw it }
+        return storedHistoryKey
+    }
+
+    override suspend fun saveHistoryKey(key: String?) {
+        gate?.await()
+        saveError?.let { throw it }
+        savedHistoryKeys.add(key)
+        storedHistoryKey = key
+    }
+
+    // CR13 (51): the kept closes as the Room store keeps them: a close kept for its ticker and date is never changed;
+    // read back by ticker, then date. [closesSaveError] fails these saves alone.
+    var storedCloses: List<DailyClose> = emptyList()
+    val savedCloses = mutableListOf<List<DailyClose>>()
+    var closesSaveError: Throwable? = null
+
+    override suspend fun loadCloses(): List<DailyClose> {
+        loadError?.let { throw it }
+        return storedCloses
+    }
+
+    override suspend fun saveCloses(closes: List<DailyClose>) {
+        (closesSaveError ?: saveError)?.let { throw it }
+        savedCloses.add(closes)
+        val kept = storedCloses.map { it.ticker to it.date }.toSet()
+        storedCloses = (storedCloses + closes.filter { (it.ticker to it.date) !in kept }).sortedWith(compareBy({ it.ticker }, { it.date }))
     }
 
     // 31: the backup state as the Room store keeps it, and each write of it in order ("started", then "ended" with the

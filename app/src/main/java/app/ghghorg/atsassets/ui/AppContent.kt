@@ -395,6 +395,7 @@ private fun BarContent(
                 onOpenTabOrder = viewModel::openTabOrder,
                 onOpenList = viewModel::openClassList,
                 onOpenPriceSource = viewModel::openKeyEntry,
+                onOpenHistoryKey = viewModel::openHistoryKeyEntry,
             ),
         )
 
@@ -433,7 +434,12 @@ private fun BarContent(
 
         Screen.NET_WORTH -> NetWorthScreen(
             state = state,
-            actions = NetWorthActions(onBack = viewModel::closeNetWorth, onRefresh = viewModel::onPullToRefresh),
+            actions =
+            NetWorthActions(
+                onBack = viewModel::closeNetWorth,
+                onRefresh = viewModel::onPullToRefresh,
+                chart = ChartActions(onDrag = viewModel::onChartDrag, onZoom = viewModel::onChartZoom, onTap = viewModel::onChartTap),
+            ),
         )
 
         Screen.ABOUT -> AboutScreen(

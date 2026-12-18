@@ -50,6 +50,7 @@ import app.ghghorg.atsassets.lock.LockState
 import app.ghghorg.atsassets.lock.ScreenshotWindow
 import app.ghghorg.atsassets.prices.NetworkStatus
 import app.ghghorg.atsassets.prices.finnhub.FinnhubSource
+import app.ghghorg.atsassets.prices.massive.MassiveSource
 import app.ghghorg.atsassets.ui.AppContent
 import app.ghghorg.atsassets.ui.AppViewModel
 import app.ghghorg.atsassets.ui.RestoreControls
@@ -406,6 +407,8 @@ class MainActivity : FragmentActivity() {
                 newId = { UUID.randomUUID().toString() },
                 // 30: no key at start; the ViewModel gives the source the stored key once the records are loaded.
                 priceSource = FinnhubSource(),
+                // CR13 (51 step 11): the history source, also without a key at start; the ViewModel gives it the stored one.
+                historySource = MassiveSource(),
                 isOnline = NetworkStatus(appContext)::isOnline,
                 // 36: 0 (the 7 days) in every build but the check build (decisions 1 and 2).
                 backupDueAfter = BackupReminder.after(BuildConfig.BACKUP_DUE_AFTER_MINUTES),

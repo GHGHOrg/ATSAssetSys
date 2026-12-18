@@ -35,13 +35,15 @@ data class CompositionModel(
 /**
  * Net worth (marker 1) and its digits for TalkBack, the age of the oldest price used with "some stale" (4.8), null when
  * no price is used; the refresh state; and the composition, null while net worth shows as $0.00 (marker 6; decision 4).
- * CR5 (41): [investments], the sum of every portfolio's value, exact and rounded once (4.8, 4.10).
+ * CR5 (41): [investments], the sum of every portfolio's value, exact and rounded once (4.8, 4.10). CR13 (51):
+ * [unrealized], net worth's unrealized gain/loss, the same card line as on Overall.
  */
 data class NetWorthModel(
     val netWorth: String,
     val spokenNetWorth: String,
     val investments: String,
     val spokenInvestments: String,
+    val unrealized: NetWorthGainModel,
     val prices: PricesAsOfModel?,
     val refresh: PriceRefreshModel,
     val composition: CompositionModel?,
@@ -77,6 +79,7 @@ object NetWorthTotal {
             spokenNetWorth = shown.substringAfter('$'),
             investments = investments,
             spokenInvestments = investments.substringAfter('$'),
+            unrealized = NetWorthGain.of(holdings, prices),
             prices = PortfolioFigures.pricesAsOf(holdings, prices),
             refresh = refresh,
             composition = if (netWorth.rounded(2).signum() == 0) null else composition(cash, values, portfolios),

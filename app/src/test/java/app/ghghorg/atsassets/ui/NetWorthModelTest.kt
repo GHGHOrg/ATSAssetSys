@@ -48,6 +48,16 @@ class NetWorthModelTest {
                 // CR5 (41), AC-68: net worth $10,880.00 − cash $9,600.00.
                 investments = "$1,280.00",
                 spokenInvestments = "1,280.00",
+                // CR13 (51), AC-79: the same card line as Overall's, +$80.00 (+6.67%).
+                unrealized =
+                NetWorthGainModel(
+                    GainModel.Figure(
+                        "+$80.00",
+                        SpokenFigure("80.00", FigureSign.PLUS),
+                        PercentFigure("+6.67%", SpokenFigure("6.67", FigureSign.PLUS)),
+                    ),
+                    allAtCost = false,
+                ),
                 prices = PricesAsOfModel("2026-10-29 16:00", someStale = false),
                 refresh = refresh,
                 composition =
@@ -112,6 +122,9 @@ class NetWorthModelTest {
         val model = of(960_000L, emptyList(), emptyList(), emptyMap())
         assertEquals(CompositionModel("$9,600.00", "9,600.00", emptyList()), model.composition)
         assertEquals("$9,600.00", model.netWorth)
+        // CR13 (51), AC-79: no holding with shares, $0.00 with no percentage and no color.
+        val zero = GainModel.Figure("$0.00", SpokenFigure("0.00", FigureSign.NONE), null)
+        assertEquals(NetWorthGainModel(zero, allAtCost = false), model.unrealized)
     }
 
     // Marker 6 and AC-44: net worth of $0.00 shows $0.00 and no composition.

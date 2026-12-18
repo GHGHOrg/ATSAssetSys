@@ -362,7 +362,7 @@ class BackupReminderFlowTest {
         val old = now.minus(Duration.ofDays(30))
         val vm = opened(store(BackupState(lastBackup = old)))
         val banner =
-            BackupReminderModel(BackupDue.OLD, LastBackup("2026-10-16", "UTC"), canAct = true, canDismiss = true, writing = false, outcome = null)
+            BackupReminderModel(BackupDue.OLD, LastBackup("2026-10-16", "09:30:00", "UTC"), canAct = true, canDismiss = true, writing = false, outcome = null)
         assertEquals(banner, vm.state.value.backupReminder)
         vm.beginBackup()
         assertEquals(banner.copy(canAct = false, canDismiss = false), vm.state.value.backupReminder)
@@ -370,7 +370,7 @@ class BackupReminderFlowTest {
         assertEquals(banner.copy(outcome = BackupOutcome.NOT_SAVED), vm.state.value.backupReminder)
         vm.beginBackup()
         vm.onBackupPlace(FakeTarget())
-        val saved = banner.copy(due = null, lastBackup = LastBackup("2026-11-15", "UTC"), outcome = BackupOutcome.SAVED)
+        val saved = banner.copy(due = null, lastBackup = LastBackup("2026-11-15", "09:30:00", "UTC"), outcome = BackupOutcome.SAVED)
         assertEquals(saved, vm.state.value.backupReminder)
         vm.selectTab(Tab.CASH)
         vm.selectTab(Tab.OVERALL)

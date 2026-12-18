@@ -103,16 +103,26 @@ class BackupReaderTest {
         assertEquals(listOf(3 to "format", 4 to "portfolio"), rows("$header\n\n$format\n$portfolio\n").map { it.line to it["row_type"] })
     }
 
-    // Section 8: a missing, non-numeric or unknown version rejects the file; the app reads version 1.
+    // Section 8: a missing, non-numeric or unknown version rejects the file; the app reads versions 1 and 2 (CR13).
     @Test
     fun theVersion_mustBeAWholeNumberTheAppKnows() {
         fun version(value: String): List<RestoreError> = refusal("$header\n${row("row_type" to "format", "value" to value)}\n")
         assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionNotWhole)), version(""))
         assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionNotWhole)), version("1.0"))
         assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionNotWhole)), version("one"))
-        assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionUnknown("2"))), version("2"))
+        assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionUnknown("3"))), version("3"))
         assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionUnknown("0"))), version("0"))
+        assertEquals(listOf(RestoreError(2, "value", RestoreReason.VersionUnknown("-1"))), version("-1"))
         assertEquals("1", rows("$header\n${row("row_type" to "format", "value" to " 01 ")}\n").single()["value"].trimStart('0'))
+    }
+
+    // CR13 (51 step 10): the version read is passed on, so a row of a later version is judged by it.
+    @Test
+    fun theVersionRead_isPassedOn() {
+        fun versionOf(value: String): Int = (read("$header\n${row("row_type" to "format", "value" to value)}\n") as FileRead.Read).version
+        assertEquals(1, versionOf("1"))
+        assertEquals(2, versionOf("2"))
+        assertEquals(2, versionOf(" 02 "))
     }
 
     // An all-empty row is ignored but still counts in line numbers, as Notepad shows them (the header is line 1).

@@ -1,6 +1,7 @@
 package app.ghghorg.atsassets.ui
 
 import app.ghghorg.atsassets.core.CashEntry
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.DayChange
 import app.ghghorg.atsassets.core.DayChanges
 import app.ghghorg.atsassets.core.Fraction
@@ -11,6 +12,8 @@ import app.ghghorg.atsassets.core.Holdings
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Lot
 import app.ghghorg.atsassets.core.LotChoice
+import app.ghghorg.atsassets.core.NetWorthHistory
+import app.ghghorg.atsassets.core.NetWorthPoint
 import app.ghghorg.atsassets.core.Portfolio
 import app.ghghorg.atsassets.core.Price
 import app.ghghorg.atsassets.core.RealizedGains
@@ -52,6 +55,8 @@ data class KeptInputs(
     // 26: Realized gains' From and To as typed.
     val gainsFromText: String,
     val gainsToText: String,
+    // CR13 (51 step 12): the kept daily closes.
+    val closes: List<DailyClose>,
 )
 
 /** The kept fields of [AppState] (15c), each worked out here by one function, from its inputs only. */
@@ -221,6 +226,14 @@ internal object KeptFields {
         toText: String,
     ): RealizedReport = RealizedGains.report(transactions, portfolios, DateDigits.toDate(fromText), DateDigits.toBound(fromText, toText))
 
+    /** CR13 (51 step 12): K3's net worth on each day to [today], today's at 0 (the chart's builder puts the card's in). */
+    fun historyPoints(
+        entries: List<CashEntry>,
+        transactions: List<Transaction>,
+        closes: List<DailyClose>,
+        today: LocalDate,
+    ): List<NetWorthPoint> = NetWorthHistory.points(entries, transactions, closes, today, Fraction.ZERO)
+
     // The transactions a sell is entered against: with the replaced sell's reversal drafted at its date (14a).
     private fun sellTransactions(
         entries: List<CashEntry>,
@@ -253,6 +266,7 @@ internal fun AppState.keptInputs(): KeptInputs = KeptInputs(
     instruments = instruments,
     gainsFromText = gainsFromText,
     gainsToText = gainsToText,
+    closes = closes,
 )
 
 /**
@@ -353,6 +367,12 @@ internal fun AppState.refreshed(): AppState {
             KeptFields.realizedGains(transactions, portfolios, gainsFromText, gainsToText)
         } else {
             realizedGains
+        },
+        historyPoints =
+        if (changed({ it.entries }, { it.transactions }, { it.closes }, { it.today })) {
+            KeptFields.historyPoints(entries, transactions, closes, today)
+        } else {
+            historyPoints
         },
         keptFrom = now,
     )

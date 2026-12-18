@@ -45,13 +45,13 @@ p,li{font-size:15px}
 <body>
 <main>
 <h1>Wireframe 10f: More and Settings (entry flows, part F)</h1>
-<p class="note">Status: approved. Companion to spec.md section 6 (navigation outline and entry flows), rule 4.9 and sections 7 and 9. All wording is placeholder (D9, decided in Build). Colors are placeholders. Index of all wireframes: README.md in this folder. Settings is one scrolling screen with four sections. Only the rows that need it open a dialog or a sub-screen. The bottom bar is always visible; the highlighted tab is where the flow was opened from. Price source names are placeholders (the list is decided in plan.md). Figures are Example A and spec/example-backup.csv.</p>
+<p class="note">Status: approved. CR13 changes (marker 1: the last backup with its time, hh:mm:ss; marker 4: the history key under Prices) approved 2026-12-18. Companion to spec.md section 6 (navigation outline and entry flows), rule 4.9 and sections 7 and 9. All wording is placeholder (D9, decided in Build). Colors are placeholders. Index of all wireframes: README.md in this folder. Settings is one scrolling screen with four sections. Only the rows that need it open a dialog or a sub-screen. The bottom bar is always visible; the highlighted tab is where the flow was opened from. Price source names are placeholders (the list is decided in plan.md). Figures are Example A and spec/example-backup.csv.</p>
 <div class="pair">
 <div>
 <p class="cap">Frame A: More tab</p>
 <div class="ph">
 <div class="row" style="padding:0"><p class="title">More</p><span style="position:relative"><span class="btn" role="img" aria-label="Settings" style="padding:6px 12px;font-size:14px">&#9881;</span><span class="n" style="top:-10px;right:-8px">2</span></span></div>
-<div class="bx"><span class="n">1</span><p class="lb" style="margin:0">Last backup: 2026-10-04 JST</p><p class="lb">Or "never backed up".</p></div>
+<div class="bx"><span class="n">1</span><p class="lb" style="margin:0">Last backup: 2026-10-04 14:32:05 JST</p><p class="lb">Or "never backed up".</p></div>
 <div class="bx"><span class="n">2</span>
 <p class="row"><span>Net Worth (Total)</span><span>&gt;</span></p>
 <p class="row" style="border-top:1px solid var(--border)"><span>Allocation</span><span>&gt;</span></p>
@@ -68,7 +68,8 @@ p,li{font-size:15px}
 <p class="row"><span>Auto-lock</span><span>Every time I leave the app &gt;</span></p>
 <p class="row"><span>Screenshot window</span><span>Off &gt;</span></p></div>
 <div class="bx"><span class="n">4</span><p class="hd">Prices</p>
-<p class="row"><span>Price source</span><span>Source 1 (default) &gt;</span></p></div>
+<p class="row"><span>Price source</span><span>Source 1 (default) &gt;</span></p>
+<p class="row"><span>History key</span><span>Saved, ends in 7Q2X &gt;</span></p></div>
 <div class="bx"><span class="n">5</span><p class="hd">Navigation</p>
 <p class="row"><span>Tab order</span><span>More, Cash, Portfolios, Overall &gt;</span></p></div>
 <div class="bx"><span class="n">6</span><p class="hd">Lists</p>
@@ -152,10 +153,10 @@ p,li{font-size:15px}
 </div>
 <h2>Markers</h2>
 <ol>
-<li>Last backup line (section 9, C15): the export moment with the device's time zone abbreviation, or "never backed up". It is information only; the export is in Backup and restore (10e).</li>
+<li>Last backup line (section 9, C15): the export moment with its time as hh:mm:ss in 24 hours (CR13) and the device's time zone abbreviation, or "never backed up". It is information only; the export is in Backup and restore (10e).</li>
 <li>The More list, in this order: Net Worth (Total) (view 2), Allocation (view 4, opens on the first portfolio), Realized gains (view 5), Backup and restore (10e). Settings is not a list row: it is a gear icon at the top right of the More screen and opens Settings (frame B); the badge 2 marks both. The icon carries the label "Settings" for TalkBack, so its meaning does not rest on the picture, and its touch target is at least 48 dp (section 6, Accessibility). Allocation and Net Worth (Total) are reached here as well as from the other tabs (navigation outline).</li>
 <li>Security: Auto-lock and Screenshot window. Each row shows its current value and opens a dialog (frame C).</li>
-<li>Prices: the price source, with its current value (frame D).</li>
+<li>Prices: the price source, with its current value (frame D). CR13: the history key for net worth over time (C37), showing only its last 4 characters when saved, or that none is saved; it opens the same key entry as the price key, and saving it starts a fetch of the missing past prices when online (section 7, Price history). The price key's row, built in iteration 30, is not drawn here.</li>
 <li>Navigation: tab order, with the current order as text.</li>
 <li>Lists: Sectors and Geographies, each with its number of values. Each opens its list screen (frame F).</li>
 <li>Auto-lock is one choice of four (section 9), the default marked. It takes effect at once and is saved as a setting. A restored file can set a weaker one (section 8, known limits).</li>

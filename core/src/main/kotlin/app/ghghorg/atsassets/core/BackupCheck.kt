@@ -18,7 +18,7 @@ object BackupCheck {
     ): RestoreCheck {
         val read = BackupReader.read(bytes)
         if (read is FileRead.Refused) return RestoreCheck.Failed(read.errors)
-        val parsed = BackupRows.parse((read as FileRead.Read).rows, context.priceSources)
+        val parsed = BackupRows.parse((read as FileRead.Read).rows, context.priceSources, read.version)
         val checked = Replay(parsed, context).run()
         if (checked !is RestoreCheck.Failed) return checked
         return RestoreCheck.Failed(inReportOrder(checked.errors, formErrors = parsed.errors.size, read.columnOrder))
@@ -90,6 +90,7 @@ private class Replay(
         val hidden = if (replayed) hidden() else emptyList()
         val overrides = if (replayed) overrides(lists) else emptyList()
         val settings = settings()
+        val closes = closes()
         if (errors.isNotEmpty()) return RestoreCheck.Failed(errors)
         val held = Holdings.holdings(transactions, LocalDate.MAX).filter { it.shares.signum() > 0 }
         // 35: counted by the rule the summary's Now column uses too.
@@ -113,6 +114,7 @@ private class Replay(
                 autoLock = settings.autoLock,
                 tabOrder = settings.tabOrder,
                 priceSource = settings.priceSource,
+                closes = closes,
             )
         val heldTickers = held.map { it.ticker }.distinct().sorted()
         // 33b departure 3: each held ticker's first buy row, in file order (the lines go up the file).
@@ -122,6 +124,26 @@ private class Replay(
     }
 
     private fun key(name: String): String = Portfolios.nameKey(name)
+
+    /**
+     * CR13 (51 step 10; section 8, the `close` row): the file's closes in file order, one per ticker and date; a second
+     * for the same ticker and date names the first. Not checked against the source or the holdings: a close for a ticker
+     * with no buy is kept and never used.
+     */
+    private fun closes(): List<DailyClose> {
+        val seen = HashMap<Pair<String, LocalDate>, Int>()
+        val closes = ArrayList<DailyClose>()
+        for (row in records.filterIsInstance<CloseRecord>()) {
+            val first = seen[row.ticker to row.date]
+            if (first != null) {
+                fail(row.line, "date", RestoreReason.DuplicateClose(first))
+            } else {
+                seen[row.ticker to row.date] = row.line
+                closes += DailyClose(row.ticker, row.date, row.value)
+            }
+        }
+        return closes
+    }
 
     private fun fail(
         line: Int,

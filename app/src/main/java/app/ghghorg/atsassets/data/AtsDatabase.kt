@@ -6,6 +6,7 @@ import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
@@ -159,7 +160,8 @@ data class SourceTextRow(
  * saved; it is never logged and never part of a message. Each later setting adds a column. The row also holds the
  * backup state, which is app state, not a setting (spec 3; 31): [lastBackupAt] is the moment of the last completed
  * export in milliseconds since 1970 UTC, null for never; [backupUnfinished] is true while a backup file is being
- * written, null or false otherwise (decision 7).
+ * written, null or false otherwise (decision 7). CR13 (51): [historyKey] is the history source's key, under the price
+ * key's rules (C37), null while none is saved and in every row migrated from version 16.
  */
 @Entity(tableName = "settings")
 data class SettingsRow(
@@ -169,6 +171,7 @@ data class SettingsRow(
     val priceKey: String? = null,
     val lastBackupAt: Long? = null,
     val backupUnfinished: Boolean? = null,
+    val historyKey: String? = null,
 ) {
     companion object {
         const val ONLY_ID = 1
@@ -551,6 +554,31 @@ interface InstrumentDao {
     }
 }
 
+/**
+ * A kept daily close (CR13, 51; spec section 7, Price history): [ticker]'s close as traded on [date] (YYYY-MM-DD, its
+ * market date in New York), [value] exact as text (4.10). One row per ticker and date.
+ */
+@Entity(tableName = "closes", primaryKeys = ["ticker", "date"])
+data class CloseRow(
+    val ticker: String,
+    val date: String,
+    val value: String,
+)
+
+@Dao
+interface CloseDao {
+    /** Every kept close, by ticker, then date. */
+    @Query("SELECT * FROM closes ORDER BY ticker, date")
+    suspend fun loadAll(): List<CloseRow>
+
+    /**
+     * Keeps the rows whose ticker and date are not kept yet, in one transaction; a kept close is never changed (section
+     * 7), so a row for a kept ticker and date is left out, not written over.
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNew(rows: List<CloseRow>)
+}
+
 @Dao
 interface SettingsDao {
     @Upsert
@@ -578,6 +606,12 @@ interface SettingsDao {
         upsert(load().withPriceKey(priceKey))
     }
 
+    /** CR13 (51): sets the history key column (null clears it), making the row if there is none; the other columns are kept. */
+    @Transaction
+    suspend fun saveHistoryKey(historyKey: String?) {
+        upsert(load().withHistoryKey(historyKey))
+    }
+
     /** Sets the mark of a backup being written, making the row if there is none; the other columns are kept (31). */
     @Transaction
     suspend fun saveBackupStarted() {
@@ -598,7 +632,8 @@ interface SettingsDao {
  * version 9 (22) its tab order column, version 10 (23a) the three profile columns of instruments and the list_values
  * table, version 11 (24) the class_overrides table, version 12 (25) the source_texts table, version 13 (30) the
  * settings' key column, version 14 (31) its two backup columns, version 15 (41, CR5) the previous close column of
- * instruments; Room generates each step out of the schemas in app/schemas.
+ * instruments, version 16 (48, CR10) its high and low columns, version 17 (51, CR13) the closes table and the settings'
+ * history key column; Room generates each step out of the schemas in app/schemas.
  */
 // 29: ids per delete query, well under SQLite's limit on bound variables.
 internal const val DELETE_CHUNK = 500
@@ -615,8 +650,9 @@ internal const val DELETE_CHUNK = 500
         ListValueRow::class,
         ClassOverrideRow::class,
         SourceTextRow::class,
+        CloseRow::class,
     ],
-    version = 16,
+    version = 17,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -634,6 +670,8 @@ internal const val DELETE_CHUNK = 500
         AutoMigration(from = 14, to = 15),
         // CR10 (48): two nullable columns, the day's high and low; every row kept, with none until its first refresh.
         AutoMigration(from = 15, to = 16),
+        // CR13 (51): a new table, empty, and one nullable settings column; every row kept, no closes and no history key.
+        AutoMigration(from = 16, to = 17),
     ],
 )
 abstract class AtsDatabase : RoomDatabase() {
@@ -646,6 +684,9 @@ abstract class AtsDatabase : RoomDatabase() {
     abstract fun instrumentDao(): InstrumentDao
 
     abstract fun settingsDao(): SettingsDao
+
+    // CR13 (51): the kept daily closes.
+    abstract fun closeDao(): CloseDao
 
     // 34: the restore's delete and load, one transaction over every table.
     abstract fun restoreDao(): RestoreDao

@@ -8,8 +8,8 @@ and a wireframe differ in look.
 
 | # | File | Screen | Status |
 |---|------|--------|--------|
-| 1 | 01-overall.html | Overall (view 1), with the empty state | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26 |
-| 2 | 02-net-worth.html | Net Worth (Total) (view 2) | Approved (CR5 changes approved 2026-11-24) |
+| 1 | 01-overall.html | Overall (view 1), with the empty state | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26; CR13 changes (unrealized line, Sector first) approved 2026-12-18 |
+| 2 | 02-net-worth.html | Net Worth (Total) (view 2) | Approved (CR5 changes approved 2026-11-24); CR13 changes (unrealized line, net worth over time, month-end list) approved 2026-12-18 |
 | 3 | 03-portfolios.html | Portfolios and holdings (view 3) | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26 |
 | 4 | 04-allocation.html | Allocation, one portfolio (view 4) | Approved |
 | 5 | 05-realized-gains.html | Realized gains (view 5) | Approved |
@@ -21,8 +21,8 @@ and a wireframe differ in look.
 | 10b | 10b-split-cash-reversal.html | Cash entry (opening balance first), Split entry, transaction and cash entry detail with Reverse, reversal screen | Approved |
 | 10c | 10c-reverse-reenter.html | Reverse and re-enter (prefilled entry, combined review, blocked pairs) | Approved; CR10 changes (the quote line) approved 2026-12-06 |
 | 10d | 10d-portfolio-dialogs.html | Portfolio create, rename, delete (summary, typed confirmation, blocked message) | Approved; CR7 change (disabled state) approved 2026-11-27 |
-| 10e | 10e-backup-restore.html | Backup export, restore wizard (pick file, checking, error report with Copy report, summary, typed confirmation, result) | Approved; CR7 change (disabled state) approved 2026-11-27 |
-| 10f | 10f-more-settings.html | More tab, Settings (auto-lock, price source, tab order, lists, screenshot window), sector and geography Edit picker | Approved |
+| 10e | 10e-backup-restore.html | Backup export, restore wizard (pick file, checking, error report with Copy report, summary, typed confirmation, result) | Approved; CR7 change (disabled state) approved 2026-11-27; CR13 change (last backup time) approved 2026-12-18 |
+| 10f | 10f-more-settings.html | More tab, Settings (auto-lock, price source, tab order, lists, screenshot window), sector and geography Edit picker | Approved; CR13 changes (last backup time, history key) approved 2026-12-18 |
 | 11 | 11-about.html | About (More, CR5): version and open-source licences | Approved 2026-11-24 |
 
 Wireframe 10 (entry flows) is split into six files, 10a to 10f, each approved one at a time.

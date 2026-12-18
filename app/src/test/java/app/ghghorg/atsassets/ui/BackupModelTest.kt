@@ -51,7 +51,32 @@ class BackupModelTest {
     // C15: a zone the platform has no short name for shows what the platform gives; here a fixed offset.
     @Test
     fun aZoneWithoutAShortName_showsWhatThePlatformGives() {
-        assertEquals(LastBackup("2026-10-10", "+08:00"), Backups.lastBackup(moment, ZoneId.of("+08:00")))
+        assertEquals(LastBackup("2026-10-10", "00:30:00", "+08:00"), Backups.lastBackup(moment, ZoneId.of("+08:00")))
+    }
+
+    // AC-77 (CR13, 51): the export moment's time as hh:mm:ss in 24 hours, in the device's zone; 05:32:05 UTC is
+    // 14:32:05 in Tokyo, on the same date.
+    @Test
+    fun theTime_isTheMomentsInTheDevicesZone_toTheSecond_in24Hours() {
+        val completed = Instant.parse("2026-12-18T05:32:05Z")
+        assertEquals(LastBackup("2026-12-18", "14:32:05", "JST"), Backups.lastBackup(completed, ZoneId.of("Asia/Tokyo")))
+        assertEquals(LastBackup("2026-12-18", "05:32:05", "UTC"), Backups.lastBackup(completed, utc))
+        // An afternoon in New York shows 24 hours, not 12; an exact minute keeps its ":00".
+        assertEquals("12:30:00", Backups.lastBackup(moment, ZoneId.of("America/New_York"))!!.time)
+        // Below a second is not shown, and not rounded up.
+        assertEquals("05:32:05", Backups.lastBackup(Instant.parse("2026-12-18T05:32:05.999Z"), utc)!!.time)
+    }
+
+    // AC-77: the screen, the reminder banner and the restore wizard all take the line from Backups.lastBackup.
+    @Test
+    fun theScreenAndTheReminder_showTheTime() {
+        val completed = Instant.parse("2026-12-18T05:32:05Z")
+        val tokyo = ZoneId.of("Asia/Tokyo")
+        val shown = LastBackup("2026-12-18", "14:32:05", "JST")
+        assertEquals(shown, screen(lastBackup = completed, zone = tokyo).lastBackup)
+        val reminder =
+            Backups.reminder(completed, tokyo, due = true, dismissed = false, holdsData = true, stage = null, outcome = null, saving = false)
+        assertEquals(shown, reminder!!.lastBackup)
     }
 
     // Section 6, number format: the date's digits do not follow the phone's language.
@@ -60,7 +85,7 @@ class BackupModelTest {
         val before = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
-            assertEquals(LastBackup("2026-10-09", "EDT"), Backups.lastBackup(moment, ZoneId.of("America/New_York")))
+            assertEquals(LastBackup("2026-10-09", "12:30:00", "EDT"), Backups.lastBackup(moment, ZoneId.of("America/New_York")))
         } finally {
             Locale.setDefault(before)
         }
@@ -74,7 +99,7 @@ class BackupModelTest {
         assertFalse(model.writing)
         assertNull(model.outcome)
         assertTrue(model.backEnabled)
-        assertEquals(LastBackup("2026-10-09", "UTC"), model.lastBackup)
+        assertEquals(LastBackup("2026-10-09", "16:30:00", "UTC"), model.lastBackup)
     }
 
     // Decision 6: no data, so inactive, with the reason; nothing else changes.

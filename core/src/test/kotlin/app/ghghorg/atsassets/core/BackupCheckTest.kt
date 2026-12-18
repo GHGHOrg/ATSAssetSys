@@ -59,6 +59,61 @@ class BackupCheckTest {
         assertEquals(mapOf("AAPL" to 13), example.tickerLines)
     }
 
+    // CR13 (51 step 10): a version 2 file, its `close` rows from line 3 on after [lines].
+    private fun checkVersion2(vararg lines: String): RestoreCheck = check(("$header\n" + row("row_type" to "format", "value" to "2") + "\n" + lines.joinToString("\n")).toByteArray())
+
+    private fun close(
+        ticker: String,
+        date: String,
+        value: String,
+    ): String = row("row_type" to "close", "ticker" to ticker, "date" to date, "value" to value)
+
+    // Section 8: the file's closes are loaded as written; not checked against the source or the holdings, so a close for
+    // a ticker with no buy is kept too.
+    @Test
+    fun aVersion2File_givesItsCloses() {
+        val passed =
+            checkVersion2(
+                opening,
+                main,
+                buy("B1", "2026-01-02", "10", "1000.00"),
+                close("AAPL", "2026-01-02", "105"),
+                close("AAPL", "2026-01-30", "140.5"),
+                close("NOBUY", "2026-01-02", "7.25"),
+            ) as RestoreCheck.Passed
+        assertEquals(
+            listOf(
+                DailyClose("AAPL", LocalDate.of(2026, 1, 2), BigDecimal("105")),
+                DailyClose("AAPL", LocalDate.of(2026, 1, 30), BigDecimal("140.5")),
+                DailyClose("NOBUY", LocalDate.of(2026, 1, 2), BigDecimal("7.25")),
+            ),
+            passed.records.closes,
+        )
+    }
+
+    // Section 8: a second close for the same ticker and date is refused, naming the first.
+    @Test
+    fun aSecondCloseForTheSameTickerAndDate_isRefused() {
+        val errors =
+            (
+                checkVersion2(
+                    opening,
+                    main,
+                    close("AAPL", "2026-01-02", "105"),
+                    close("MSFT", "2026-01-02", "400"),
+                    close("aapl", "2026-01-02", "106"),
+                ) as RestoreCheck.Failed
+                ).errors
+        assertEquals(listOf(RestoreError(7, "date", RestoreReason.DuplicateClose(5))), errors)
+    }
+
+    // AC-80: a version 1 file, the sample among them, restores as before, with no closes.
+    @Test
+    fun aVersion1File_hasNoCloses() {
+        val example = check(File("../spec/example-backup.csv").readBytes()) as RestoreCheck.Passed
+        assertEquals(emptyList<DailyClose>(), example.records.closes)
+    }
+
     // Building blocks: line 3 is the opening balance and line 4 the portfolio Main, unless a test says otherwise.
     private val opening = cash("opening_balance", "2026-01-01", "10000.00")
     private val main = portfolio("Main")

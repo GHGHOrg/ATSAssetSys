@@ -15,7 +15,7 @@ null null NoHeader
 == 08-version-not-whole.csv
 2 value VersionNotWhole
 == 09-version-unknown.csv
-2 value VersionUnknown(version=2)
+2 value VersionUnknown(version=3)
 == 10-no-opening-balance.csv
 null null NoOpeningBalance
 == 11-rows.csv
@@ -100,3 +100,9 @@ null null NoOpeningBalance
 5 date OpeningBalanceNotEarliest
 == 13-held-tickers.csv
 PASSED RestoreSummary(portfolios=1, transactions=4, cashEntries=1, cashBalanceCents=996000, holdingsWithShares=4)
+== 14-close-in-version-1.csv
+4 row_type CloseInVersion1
+== 15-closes.csv
+5 value CloseNotPositive
+6 value CloseTooManyDecimals
+7 date DuplicateClose(line=4)

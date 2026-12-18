@@ -7,6 +7,7 @@ import java.time.ZoneId
 /**
  * Everything the backup file holds (spec section 8, file contents), as the store loads it. Trade cash lines may be in
  * [cashEntries]; the writer leaves them out. [priceSource] is the selected source's word for the file (31 decision 5a).
+ * CR13 (51 step 10): [closes], the kept daily closes; none in a version 1 file.
  */
 data class BackupRecords(
     val cashEntries: List<CashEntry>,
@@ -18,6 +19,7 @@ data class BackupRecords(
     val autoLock: AutoLock,
     val tabOrder: TabOrder,
     val priceSource: String,
+    val closes: List<DailyClose> = emptyList(),
 )
 
 /** Why the records cannot be written as a backup file. Reasons only; the wording is D9. */
@@ -42,7 +44,14 @@ sealed interface BackupResult {
 
 /** K6, the export half (spec section 8; iteration 31): records to the backup file's text. It reads nothing and writes no file. */
 object BackupFile {
-    const val FORMAT_VERSION = 1
+    /**
+     * The version the app writes: 2 since CR13 (51 step 10; release 2.0.0), which added the `close` row; it reads every
+     * version from [FIRST_FORMAT_VERSION] up to it (section 8). A 1.x release refuses a version 2 file (C22).
+     */
+    const val FORMAT_VERSION = 2
+
+    /** The oldest version the app reads (section 8: a newer app reads older versions). */
+    const val FIRST_FORMAT_VERSION = 1
 
     /** The 19 columns, in the order of spec/template-backup.csv. */
     val COLUMNS: List<String> =
@@ -77,7 +86,8 @@ object BackupFile {
     /**
      * The file's text, in the order of spec/example-backup.csv: the header, the `format` row, the settings, the
      * portfolios in creation order, the list values alphabetically with their remembered texts, the entries in entry
-     * order, then the hidden holdings and the overrides (section 8).
+     * order, then the hidden holdings and the overrides (section 8); CR13 (51 step 10): then the kept closes, by ticker,
+     * then date, each value exact as kept.
      *
      * Entry order is the entry number; a cash entry can share a split's number, as a split has no cash line and a cash
      * entry is numbered from the cash lines only, and then the transaction comes first. The two cannot change each
@@ -123,7 +133,15 @@ object BackupFile {
             lists()
             entries()
             stateRows()
+            closes()
             return out.toString()
+        }
+
+        // CR13 (51 step 10; section 8, the `close` row): by ticker, then date.
+        private fun closes() {
+            for (close in records.closes.sortedWith(compareBy({ it.ticker }, { it.date }))) {
+                row("row_type" to "close", "date" to close.date.toString(), "ticker" to close.ticker, "value" to close.value.toPlainString())
+            }
         }
 
         private fun settings() {

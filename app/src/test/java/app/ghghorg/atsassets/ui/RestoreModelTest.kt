@@ -40,7 +40,8 @@ class RestoreModelTest {
             RestoreReason.RepeatedColumn("date") to w(RestoreText.REPEATED_COLUMN, "date"),
             RestoreReason.NoFormatRow to w(RestoreText.NO_FORMAT_ROW),
             RestoreReason.VersionNotWhole to w(RestoreText.VERSION_NOT_WHOLE),
-            RestoreReason.VersionUnknown("2") to w(RestoreText.VERSION_UNKNOWN, "2", "1"),
+            // CR13 (51 step 10): this app reads up to version 2.
+            RestoreReason.VersionUnknown("3") to w(RestoreText.VERSION_UNKNOWN, "3", "2"),
             RestoreReason.CellCount(18, 19) to w(RestoreText.CELL_COUNT, "18", "19"),
             RestoreReason.LineBreakInCell to w(RestoreText.LINE_BREAK_IN_CELL),
             RestoreReason.RowTypeMissing to w(RestoreText.ROW_TYPE_MISSING),
@@ -107,6 +108,11 @@ class RestoreModelTest {
             RestoreReason.ListValueMatchesRememberedText(34) to w(RestoreText.LIST_VALUE_MATCHES_REMEMBERED_TEXT, "34"),
             RestoreReason.RememberedTextValueNotOnList to w(RestoreText.REMEMBERED_TEXT_VALUE_NOT_ON_LIST),
             RestoreReason.SettingKeyTwice(40) to w(RestoreText.SETTING_KEY_TWICE, "40"),
+            // CR13 (51 step 10; section 8, the `close` row).
+            RestoreReason.CloseInVersion1 to w(RestoreText.CLOSE_IN_VERSION_1),
+            RestoreReason.CloseNotPositive to w(RestoreText.CLOSE_NOT_POSITIVE),
+            RestoreReason.CloseTooManyDecimals to w(RestoreText.CLOSE_TOO_MANY_DECIMALS),
+            RestoreReason.DuplicateClose(41) to w(RestoreText.DUPLICATE_CLOSE, "41"),
             RestoreReason.CashNegative(date, 20_000L) to w(RestoreText.CASH_NEGATIVE, "2026-02-10", "$200.00"),
             RestoreReason.SharesNegative(date) to w(RestoreText.SHARES_NEGATIVE, "2026-02-10"),
             RestoreReason.SellMoreThanHeld(date, held) to w(RestoreText.SELL_MORE_THAN_HELD, "2026-02-10", "1.66666667"),
@@ -346,7 +352,7 @@ class RestoreModelTest {
         )
         val empty = step4("")
         val confirm = requireNotNull(empty.confirm)
-        assertEquals(RestoreConfirmModel("", canReplace = false, canBackUp = true, writing = false, outcome = null, lastBackup = LastBackup("2026-10-26", "Z")), confirm)
+        assertEquals(RestoreConfirmModel("", canReplace = false, canBackUp = true, writing = false, outcome = null, lastBackup = LastBackup("2026-10-26", "12:00:00", "Z")), confirm)
         assertEquals("5", empty.totalSteps)
         assertTrue(empty.backEnabled)
         assertNull(empty.summary)

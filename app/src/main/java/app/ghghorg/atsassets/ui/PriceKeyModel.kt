@@ -32,6 +32,8 @@ data class KeyEntryModel(
     val busy: Boolean,
     val saveEnabled: Boolean,
     val confirmingClear: Boolean,
+    // CR13 (51 step 11): the history key's entry, for its own clear question.
+    val forHistory: Boolean = false,
 )
 
 /** Builds the two models from the state (30). */
@@ -61,6 +63,7 @@ object PriceKeys {
             busy = saving,
             saveEnabled = !saving && entry.text.isNotBlank(),
             confirmingClear = entry.confirmingClear,
+            forHistory = entry.forHistory,
         )
     }
 

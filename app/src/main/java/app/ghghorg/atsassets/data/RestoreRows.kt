@@ -23,13 +23,16 @@ class RestoreRows(
     val sourceTexts: List<SourceTextRow>,
     val overrides: List<ClassOverrideRow>,
     val settings: SettingsRow,
+    // CR13 (51 step 10): the file's closes, which replace the kept ones (section 8, step 7).
+    val closes: List<CloseRow>,
 )
 
 /**
  * The rows for [records], the file's records as K1 made them, and the held tickers' verified [instruments]. The list
  * values get their own row numbers, sectors first, each list in its order; each remembered text and override names the
  * row of its value (24 decision 3; 25). The settings are the file's lock choice and tab order, with no price key
- * (decision 1) and no backup moment or mark (section 8: "never backed up" after a restore). An instrument keeps its
+ * (decision 1), no history key (CR13) and no backup moment or mark (section 8: "never backed up" after a restore). CR13
+ * (51 step 10): the file's closes, each exact as in the file. An instrument keeps its
  * ticker and type only: no price, no profile ("no price" until the first refresh). Throws for a text or an override
  * naming no value of its list; the check refuses such a file before this. The messages name no value (spec section 9).
  */
@@ -59,6 +62,7 @@ internal fun restoreRows(
         sourceTexts = texts,
         overrides = overrides,
         settings = SettingsRow(autoLock = records.autoLock.name, tabOrder = records.tabOrder.text),
+        closes = records.closes.map { it.toRow() },
     )
 }
 
@@ -94,6 +98,13 @@ interface RestoreDao {
 
     @Query("DELETE FROM settings")
     suspend fun clearSettings()
+
+    // CR13 (51 step 10).
+    @Query("DELETE FROM closes")
+    suspend fun clearCloses()
+
+    @Insert
+    suspend fun insertCloses(rows: List<CloseRow>)
 
     @Insert
     suspend fun insertCashEntries(rows: List<CashEntryRow>)
@@ -145,6 +156,7 @@ interface RestoreDao {
         clearInstruments()
         clearPortfolios()
         clearSettings()
+        clearCloses()
         insertPortfolios(rows.portfolios)
         insertTransactions(rows.transactions)
         insertAllocations(rows.allocations)
@@ -155,6 +167,7 @@ interface RestoreDao {
         insertSourceTexts(rows.sourceTexts)
         insertOverrides(rows.overrides)
         insertSettings(rows.settings)
+        insertCloses(rows.closes)
         if (!stillWanted()) throw RestoreAbandonedException()
     }
 }

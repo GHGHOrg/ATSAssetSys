@@ -37,7 +37,7 @@ class BackupReminderModelTest {
         assertEquals(
             BackupReminderModel(
                 due = BackupDue.OLD,
-                lastBackup = LastBackup("2026-11-01", "EST"),
+                lastBackup = LastBackup("2026-11-01", "11:30:00", "EST"),
                 canAct = true,
                 canDismiss = true,
                 writing = false,
@@ -61,7 +61,7 @@ class BackupReminderModelTest {
         assertEquals(
             BackupReminderModel(
                 due = null,
-                lastBackup = LastBackup("2026-11-01", "EST"),
+                lastBackup = LastBackup("2026-11-01", "11:30:00", "EST"),
                 canAct = true,
                 canDismiss = true,
                 writing = false,

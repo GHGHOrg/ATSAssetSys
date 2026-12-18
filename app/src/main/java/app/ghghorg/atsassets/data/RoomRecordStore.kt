@@ -10,6 +10,8 @@ import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.Classification
+import app.ghghorg.atsassets.core.DailyClose
+import app.ghghorg.atsassets.core.DailyCloses
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.Hiding
@@ -461,6 +463,51 @@ class RoomRecordStore(
             }
         }
         dao.savePriceKey(key)
+    }
+
+    override suspend fun loadHistoryKey(): String? = withContext(Dispatchers.IO) {
+        try {
+            database.settingsDao().load().toHistoryKey()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: UnreadableDataException) {
+            throw e
+        } catch (e: Exception) {
+            throw UnreadableDataException("The stored data could not be read.", e)
+        }
+    }
+
+    override suspend fun saveHistoryKey(key: String?) {
+        settingsDaoForSave().saveHistoryKey(key)
+    }
+
+    override suspend fun loadCloses(): List<DailyClose> = withContext(Dispatchers.IO) {
+        try {
+            database.closeDao().loadAll().map { it.toClose() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: UnreadableDataException) {
+            throw e
+        } catch (e: Exception) {
+            throw UnreadableDataException("The stored data could not be read.", e)
+        }
+    }
+
+    override suspend fun saveCloses(closes: List<DailyClose>) {
+        if (closes.isEmpty()) return
+        val dao =
+            withContext(Dispatchers.IO) {
+                try {
+                    database.closeDao()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: UnreadableDataException) {
+                    throw e
+                } catch (e: Exception) {
+                    throw UnreadableDataException("The stored data could not be opened.", e)
+                }
+            }
+        dao.insertNew(closes.map { it.toRow() })
     }
 
     override suspend fun loadBackupState(): BackupState = withContext(Dispatchers.IO) {
@@ -976,6 +1023,38 @@ internal fun SettingsRow?.withPriceKey(priceKey: String?): SettingsRow {
     if (this == null) return SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, priceKey = priceKey)
     return copy(priceKey = priceKey)
 }
+
+/**
+ * CR13 (51; C37): no settings row, or none with a history key, is no key. Throws [UnreadableDataException] for a stored
+ * key that is not a key, as for the price key; the message never holds the key (spec section 9).
+ */
+internal fun SettingsRow?.toHistoryKey(): String? {
+    val key = this?.historyKey ?: return null
+    if (!PriceKey.isKey(key)) throw UnreadableDataException("A stored setting could not be read.")
+    return key
+}
+
+/** CR13 (51): the settings row with [historyKey] in place of its history key (null clears it), or a new row with it. */
+internal fun SettingsRow?.withHistoryKey(historyKey: String?): SettingsRow {
+    if (this == null) return SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, historyKey = historyKey)
+    return copy(historyKey = historyKey)
+}
+
+/** CR13 (51): a kept close as its row: the date as YYYY-MM-DD, the value exact as text (4.10). */
+internal fun DailyClose.toRow(): CloseRow = CloseRow(ticker = ticker, date = date.toString(), value = value.toPlainString())
+
+/**
+ * CR13 (51): a row as a kept close. Throws [UnreadableDataException] for a date that is not YYYY-MM-DD or a value that is
+ * not a close (above 0, up to 8 decimals, section 8); nothing is guessed, and the message names no data (spec 9).
+ */
+internal fun CloseRow.toClose(): DailyClose {
+    val day = if (ISO_DAY.matches(date)) runCatching { LocalDate.parse(date) }.getOrNull() else null
+    val close = value.toBigDecimalOrNull()?.takeIf(DailyCloses::isClose)
+    if (day == null || close == null) throw UnreadableDataException("A stored close could not be read.")
+    return DailyClose(ticker, day, close)
+}
+
+private val ISO_DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
 /** No settings row, or none with a backup column set, is "never backed up" and no mark (spec 9; 31). */
 internal fun SettingsRow?.toBackupState(): BackupState = BackupState(

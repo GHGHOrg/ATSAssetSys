@@ -116,6 +116,46 @@ class PriceKeyTalkBackTest {
         composeRule.onNode(hasContentDescription(keyText(R.string.settings_price_source_spoken, value)) and hasClickAction()).assertExists()
     }
 
+    // CR13 (51 step 11; wireframe 10f marker 4; AC-61 (d)): the History key row under the Price source row reads the
+    // history source and its key's ending one character at a time, or that there is no key; a tap opens its entry.
+    @Test
+    fun theHistoryKeyRow_readsTheHistorySource_andItsKeysEnding_andOpensItsEntry() {
+        var opened = 0
+        val state = keyState().copy(historySourceName = "Massive", historyKeySet = true, historyKeyEnding = "7Q2X")
+        composeRule.setContent { ATSAssetSystemTheme { SettingsScreen(state, SettingsActions({}, {}, {}, {}, onOpenHistoryKey = { opened++ })) } }
+        val value = keyText(R.string.price_source_key_ending, "Massive", "7 Q 2 X")
+        composeRule.onNode(hasContentDescription(keyText(R.string.settings_history_key_spoken, value)) and hasClickAction()).performClick()
+        assertTrue("The History key row opened its entry", opened == 1)
+    }
+
+    @Test
+    fun theHistoryKeyRow_withoutAKey_saysSo() {
+        val state = keyState().copy(historySourceName = "Massive", historyKeySet = false, historyKeyEnding = "")
+        composeRule.setContent { ATSAssetSystemTheme { SettingsWithEntry(state) } }
+        val value = keyText(R.string.price_source_no_key, "Massive")
+        composeRule.onNode(hasContentDescription(keyText(R.string.settings_history_key_spoken, value)) and hasClickAction()).assertExists()
+    }
+
+    // The history key's entry is the same entry, for Massive; its clear question says what the key is for.
+    @Test
+    fun theHistoryKeysEntry_namesMassive_andAsksItsOwnClearQuestion() {
+        val state =
+            keyState().copy(historySourceName = "Massive", historyKeySet = true, historyKeyEnding = "7Q2X", keyEntry = KeyEntry(forHistory = true))
+        composeRule.setContent { ATSAssetSystemTheme { SettingsWithEntry(state) } }
+        composeRule.onNode(isHeading() and hasText(keyText(R.string.key_entry_title, "Massive"))).assertExists()
+        composeRule.onNodeWithText(keyText(R.string.key_entry_note, "Massive")).assertExists()
+        composeRule.onNode(hasContentDescription(keyText(R.string.key_entry_current, "7 Q 2 X"))).assertExists()
+    }
+
+    @Test
+    fun theHistoryKeysClearQuestion_isItsOwn() {
+        val state =
+            keyState().copy(historySourceName = "Massive", historyKeySet = true, historyKeyEnding = "7Q2X", keyEntry = KeyEntry(confirmingClear = true, forHistory = true))
+        composeRule.setContent { ATSAssetSystemTheme { SettingsWithEntry(state) } }
+        composeRule.onNodeWithText(string(R.string.history_key_clear_question)).assertExists()
+        composeRule.onNodeWithText(string(R.string.key_clear_question)).assertDoesNotExist()
+    }
+
     @Test
     fun theRow_withoutAKey_saysSo() {
         composeRule.setContent { ATSAssetSystemTheme { SettingsWithEntry(keyState(keySet = false)) } }

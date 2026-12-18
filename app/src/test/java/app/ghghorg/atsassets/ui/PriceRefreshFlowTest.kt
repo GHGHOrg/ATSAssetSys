@@ -335,7 +335,7 @@ class PriceRefreshFlowTest {
     @Test
     fun nothingRefreshes_beforeTheRecordsAreLoaded() {
         val source = FakeSource()
-        val vm = AppViewModel(storeProvider = { store() }, clock = clockAt("2026-10-26T12:00:00Z"), newId = { "c1" }, priceSource = source, isOnline = { true })
+        val vm = AppViewModel(storeProvider = { store() }, clock = clockAt("2026-10-26T12:00:00Z"), newId = { "c1" }, priceSource = source, historySource = FakeHistory(), isOnline = { true })
         vm.onUnlocked()
         vm.onPullToRefresh()
         vm.onOnline()

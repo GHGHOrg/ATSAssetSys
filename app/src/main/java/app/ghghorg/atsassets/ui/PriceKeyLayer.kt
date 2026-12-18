@@ -69,7 +69,7 @@ internal fun KeyEntryLayer(
             }
         },
     ) {
-        if (model.confirmingClear) ClearQuestion() else KeyFields(model, actions)
+        if (model.confirmingClear) ClearQuestion(model.forHistory) else KeyFields(model, actions)
     }
 }
 
@@ -126,11 +126,14 @@ private fun CurrentKeyLine(model: KeyEntryModel) {
     Text(text = shown, style = typeStyle("body"), color = AtsTheme.colors.text, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
-/** The clear confirmation, in place of the field: the question, read when it appears; Cancel and Clear key below. */
+/**
+ * The clear confirmation, in place of the field: the question, read when it appears; Cancel and Clear key below. CR13 (51
+ * step 11): the history key's question says what it is for.
+ */
 @Composable
-private fun ClearQuestion() {
+private fun ClearQuestion(forHistory: Boolean) {
     Text(
-        text = stringResource(R.string.key_clear_question),
+        text = stringResource(if (forHistory) R.string.history_key_clear_question else R.string.key_clear_question),
         style = typeStyle("body"),
         color = AtsTheme.colors.text,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

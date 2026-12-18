@@ -46,10 +46,12 @@ private fun backupText(
     vararg args: Any,
 ): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
-// 2026-10-09 12:30 in New York, daylight time: "2026-10-09 EDT" (C15: the date and the zone's abbreviation).
+// 2026-10-09 12:30 in New York, daylight time: "2026-10-09 12:30:00 EDT" (C15: the date, CR13 (51, AC-77) the time as
+// hh:mm:ss, and the zone's abbreviation).
 private val BACKED_UP: Instant = Instant.parse("2026-10-09T16:30:00Z")
 private val NEW_YORK: ZoneId = ZoneId.of("America/New_York")
 private const val SHOWN_DATE = "2026-10-09"
+private const val SHOWN_TIME = "12:30:00"
 private const val SHOWN_ZONE = "EDT"
 
 private fun backupModel(
@@ -61,8 +63,8 @@ private fun backupModel(
 ): BackupModel = Backups.screen(lastBackup, NEW_YORK, interrupted, holdsData, stage, outcome, saving = stage == BackupStage.WRITING)
 
 /**
- * More's last backup line and Backup and restore for TalkBack (31; AC-18, AC-58, AC-61 (d)): the line reads the date and
- * the zone; More's fourth entry is a button; the screen's title is a heading; Back up now is a button, unavailable with
+ * More's last backup line and Backup and restore for TalkBack (31; AC-18, AC-58, AC-61 (d)): the line reads the date, the
+ * time (CR13, AC-77) and the zone; More's fourth entry is a button; the screen's title is a heading; Back up now is a button, unavailable with
  * no data and while an export is under way, each with its line; every result has its line; an interrupted backup says so
  * on both.
  */
@@ -84,9 +86,9 @@ class BackupTalkBackTest {
         composeRule.setContent {
             ATSAssetSystemTheme { MoreScreen(More.of(BACKED_UP, NEW_YORK), onOpenNetWorth = {}, onOpenBackup = { opened++ }) }
         }
-        composeRule.onNodeWithText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_ZONE)).assertExists()
+        composeRule.onNodeWithText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_TIME, SHOWN_ZONE)).assertExists()
         // The line is information only (wireframe 10f marker 1): no tap on it.
-        composeRule.onNode(hasText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_ZONE)) and hasClickAction()).assertDoesNotExist()
+        composeRule.onNode(hasText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_TIME, SHOWN_ZONE)) and hasClickAction()).assertDoesNotExist()
         composeRule.onNode(hasContentDescription(string(R.string.backup_title)) and hasClickAction()).performScrollTo().performClick()
         assertEquals(1, opened)
     }
@@ -104,7 +106,7 @@ class BackupTalkBackTest {
         show(backupModel(), onBackUpNow = { asked++ })
         composeRule.onNode(isHeading() and hasText(string(R.string.backup_title))).assertExists()
         composeRule.onNode(hasContentDescription(string(R.string.back_button)) and hasClickAction()).assertIsEnabled()
-        composeRule.onNodeWithText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_ZONE)).assertExists()
+        composeRule.onNodeWithText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_TIME, SHOWN_ZONE)).assertExists()
         composeRule.onNodeWithText(string(R.string.backup_note)).assertExists()
         composeRule.onNode(button(R.string.backup_now)).assertIsEnabled().performClick()
         assertEquals(1, asked)
@@ -131,7 +133,7 @@ class BackupTalkBackTest {
     @Test
     fun aSavedBackup_saysSo_withTheDateAndTheZone() {
         show(backupModel(outcome = BackupOutcome.SAVED))
-        composeRule.onNodeWithText(backupText(R.string.backup_saved, SHOWN_DATE, SHOWN_ZONE)).assertExists()
+        composeRule.onNodeWithText(backupText(R.string.backup_saved, SHOWN_DATE, SHOWN_TIME, SHOWN_ZONE)).assertExists()
         composeRule.onNode(button(R.string.backup_now)).assertIsEnabled()
     }
 
@@ -198,7 +200,7 @@ class BackupLargestFontLandscapeTest {
         }
         // The title is in the band, which stays in place over the scrolling cards (44a): shown, with nothing to scroll.
         composeRule.onNode(isHeading() and hasText(string(R.string.backup_title))).assertIsDisplayed()
-        composeRule.onNodeWithText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_ZONE)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(backupText(R.string.last_backup_on, SHOWN_DATE, SHOWN_TIME, SHOWN_ZONE)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.backup_interrupted)).performScrollTo().assertIsDisplayed()
         composeRule.onNode(button(R.string.backup_now)).performScrollTo().assertIsDisplayed().performClick()
         composeRule.waitForIdle()

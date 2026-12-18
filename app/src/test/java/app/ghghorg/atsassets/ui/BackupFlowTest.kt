@@ -10,6 +10,7 @@ import app.ghghorg.atsassets.core.BackupState
 import app.ghghorg.atsassets.core.CashEntry
 import app.ghghorg.atsassets.core.CashType
 import app.ghghorg.atsassets.core.ClassLists
+import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Portfolio
 import app.ghghorg.atsassets.core.Tab
@@ -115,8 +116,28 @@ class BackupFlowTest {
                 store.storedAutoLock ?: AutoLock.EVERY_LEAVE,
                 store.storedTabOrder ?: TabOrder.DEFAULT,
                 "testsource",
+                store.storedCloses,
             )
         return (BackupFile.write(records) as BackupResult.Written).text
+    }
+
+    // CR13 (51 step 10; AC-80): the export writes format 2 and one `close` row per kept close.
+    @Test
+    fun theFile_holdsEveryKeptClose() {
+        val store = store()
+        store.storedCloses =
+            listOf(
+                DailyClose("AAPL", LocalDate.parse("2026-01-02"), BigDecimal("105")),
+                DailyClose("AAPL", LocalDate.parse("2026-01-05"), BigDecimal("106.25")),
+            )
+        val vm = onBackup(store)
+        val target = FakeTarget()
+        vm.beginBackup()
+        vm.onBackupPlace(target)
+        assertEquals(fileOf(store), target.text)
+        assertTrue(target.text!!.contains("format,,,,,,,,,,,,,,,,,2,\n"))
+        assertTrue(target.text!!.contains("close,,,2026-01-02,AAPL,,,,,,,,,,,,,105,\n"))
+        assertTrue(target.text!!.contains("close,,,2026-01-05,AAPL,,,,,,,,,,,,,106.25,\n"))
     }
 
     @Test
@@ -344,7 +365,7 @@ class BackupFlowTest {
         assertEquals(earlier, vm.state.value.lastBackup)
         // Before the records are loaded too: the app is still at its lock screen.
         val unstarted =
-            AppViewModel(storeProvider = { store }, clock = clockAt(now), newId = { "x" }, priceSource = FakeSource(), isOnline = { true })
+            AppViewModel(storeProvider = { store }, clock = clockAt(now), newId = { "x" }, priceSource = FakeSource(), historySource = FakeHistory(), isOnline = { true })
         val second = FakeTarget()
         unstarted.onBackupPlace(second)
         assertEquals(0, second.writes)
@@ -486,10 +507,10 @@ class BackupFlowTest {
         vm.onBackupPlace(FakeTarget())
         val state = vm.state.value
         assertEquals(More.of(Instant.parse(now), newYork), state.more)
-        assertEquals(LastBackup("2026-10-09", "EDT"), state.more.lastBackup)
+        assertEquals(LastBackup("2026-10-09", "12:30:00", "EDT"), state.more.lastBackup)
         assertEquals(
             BackupModel(
-                lastBackup = LastBackup("2026-10-09", "EDT"),
+                lastBackup = LastBackup("2026-10-09", "12:30:00", "EDT"),
                 interrupted = false,
                 canBackUp = true,
                 blocked = null,
@@ -513,7 +534,7 @@ class BackupFlowTest {
         val interrupted = started(stored, clock = clockAt(now), zone = ZoneId.of("UTC"))
         assertTrue(interrupted.state.value.more.backupInterrupted)
         assertTrue(interrupted.state.value.backupScreen.interrupted)
-        assertEquals(LastBackup("2026-10-04", "UTC"), interrupted.state.value.more.lastBackup)
+        assertEquals(LastBackup("2026-10-04", "03:00:00", "UTC"), interrupted.state.value.more.lastBackup)
     }
 
     // C15: no zone is stored; the line follows the zone the phone is in when the app is shown again.
@@ -526,6 +547,7 @@ class BackupFlowTest {
                 clock = clockAt(now),
                 newId = { "x" },
                 priceSource = FakeSource(),
+                historySource = FakeHistory(),
                 isOnline = { true },
                 deviceZone = { zone },
             )

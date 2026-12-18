@@ -45,6 +45,7 @@ class AutoLockViewModelTest {
         clock = clockAt("2026-10-26T12:00:00Z"),
         newId = { "c1" },
         priceSource = FakeSource(),
+        historySource = FakeHistory(),
         isOnline = { true },
     )
 

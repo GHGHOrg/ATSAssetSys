@@ -665,24 +665,45 @@
     <string name="key_no_answer_status">Not saved. The key could not be checked: %1$s did not answer. Try again later. (%2$d)</string>
     <string name="key_too_many">Not saved. The key could not be checked: too many calls in a short time. Try again in a minute.</string>
     <string name="key_clear_question">Clear the key? Prices will not refresh and new tickers cannot be checked until a key is saved.</string>
+    <!-- Iteration 51 (CR13; C37; wireframe 10f marker 4): the history key's row and its clear question; the entry's other texts take the source's name. Proposed (D9), approved on the phone in step 15. -->
+    <string name="settings_history_key">History key</string>
+    <string name="settings_history_key_spoken">History key, %1$s</string>
+    <!-- Iteration 51 (CR13; view 2; wireframe 02 markers 7 to 9; AC-81): net worth over time and the month-end list. Proposed (D9), approved on the phone in step 15. -->
+    <string name="net_worth_history_heading">Net worth over time</string>
+    <string name="net_worth_history_spoken">Net worth from %1$s to %2$s: from %3$s dollars to %4$s dollars; highest %5$s dollars, lowest %6$s dollars</string>
+    <string name="net_worth_history_spoken_at_cost">%1$s; some days valued at cost</string>
+    <string name="net_worth_history_dashes">Dashed: valued at cost (no past price)</string>
+    <string name="net_worth_history_updating">Updating past prices…</string>
+    <string name="net_worth_history_failed">Past prices could not be updated. Showing those kept.</string>
+    <string name="net_worth_history_no_key">No history key. Past days are valued at cost until you add one in Settings.</string>
+    <string name="net_worth_history_day">%1$s ET</string>
+    <string name="net_worth_history_at_cost">valued at cost</string>
+    <string name="net_worth_history_day_spoken">%1$s Eastern Time, net worth %2$s dollars</string>
+    <string name="net_worth_history_day_at_cost_spoken">%1$s Eastern Time, net worth %2$s dollars, valued at cost</string>
+    <string name="month_end_heading">Month-end</string>
+    <string name="month_end_row_spoken">%1$s, %2$s dollars, change %3$s dollars</string>
+    <string name="month_end_first_row_spoken">%1$s, %2$s dollars</string>
+    <string name="month_end_at_cost_spoken">%1$s, valued at cost</string>
+    <string name="history_key_clear_question">Clear the key? Net worth over time gets no more past prices until a key is saved.</string>
     <!-- Iteration 30 decision 3: in place of price_refresh_failed while no key is saved. -->
     <string name="price_refresh_no_key">No price source key. Showing last prices. Enter the key in Settings.</string>
     <!-- Iteration 31: Backup and restore (wireframe 10e frames A and B). Wording approved 2026-11-15 (D9; 31 file, section 12). -->
-    <!-- The export moment's date in the device's time zone and the zone's abbreviation (C15): no "ET" here (AC-09). -->
-    <string name="last_backup_on">Last backup: %1$s %2$s</string>
+    <!-- The export moment's date and, since CR13 (51; AC-77), its time hh:mm:ss in the device's time zone, and the zone's abbreviation (C15): no "ET" here (AC-09). -->
+    <string name="last_backup_on">Last backup: %1$s %2$s %3$s</string>
     <string name="backup_title">Backup and restore</string>
     <string name="backup_interrupted">The last backup was interrupted. Its file may be unfinished: do not use it. Back up again.</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_note">You choose where the file is saved. The file is not encrypted: keep it somewhere safe.</string>
     <string name="backup_no_data">Nothing to back up yet. Set the opening balance first.</string>
     <string name="backup_writing">Writing the backup file…</string>
-    <string name="backup_saved">Backup saved. Last backup: %1$s %2$s</string>
+    <string name="backup_saved">Backup saved. Last backup: %1$s %2$s %3$s</string>
     <string name="backup_not_saved">Backup not saved. The last backup date is unchanged.</string>
     <string name="backup_not_saved_file_remains">Backup not saved. The last backup date is unchanged. An unfinished file may remain where you chose to save it: do not use it, and delete it.</string>
     <string name="backup_saved_not_recorded">The backup file was written, but its date could not be saved, so the last backup date is unchanged. Back up again.</string>
     <!-- Iteration 32: Overall's backup reminder (wireframe 01 marker 1). Wording approved 2026-11-20 (D9; 32 file, section 12). Its button and result lines are iteration 31's. -->
     <string name="backup_due_never">Back up your data: you have never backed up.</string>
-    <string name="backup_due_old">Back up your data: the last backup was %1$s %2$s, more than 7 days ago.</string>
+    <!-- CR13 (51; AC-77): with the time, as every place that shows the last backup. -->
+    <string name="backup_due_old">Back up your data: the last backup was %1$s %2$s %3$s, more than 7 days ago.</string>
     <string name="backup_due_dismiss">Dismiss</string>
     <!-- Iteration 33b: the restore check (wireframe 10e frames A, C to F; spec section 8). Wording approved 2026-11-16 after the phone check (D9; 33b file, section 12 and 13.2). -->
     <string name="restore_note">Restore replaces all data and settings in the app with the contents of a backup file. Needs internet.</string>
@@ -800,6 +821,11 @@
     <string name="restore_setting_value_unknown">the value is not one this setting takes.</string>
     <string name="restore_setting_key_twice">this setting is already on line %1$s.</string>
     <string name="restore_tab_order_not_each_once">the tab order names each of more, cash, portfolios and overall once.</string>
+    <!-- Iteration 51 (CR13; section 8, the close row): proposed (D9), approved on the phone in step 15. -->
+    <string name="restore_close_in_version_1">a close row needs a file of version 2 or later.</string>
+    <string name="restore_close_not_positive">a close of 0 or less is not allowed.</string>
+    <string name="restore_close_too_many_decimals">a close has at most 8 decimals.</string>
+    <string name="restore_duplicate_close">this ticker already has a close for this date on line %1$s.</string>
     <string name="restore_cash_negative">cash would be negative on %1$s ET by %2$s.</string>
     <string name="restore_shares_negative">shares would go below 0 on %1$s ET.</string>
     <string name="restore_sell_more_than_held">the portfolio holds only %2$s of this ticker on %1$s ET.</string>
@@ -847,6 +873,8 @@
     <!-- Iteration 41 (CR5): Investments in the net worth card on Overall and Net Worth (Total) (wireframe 01 marker 2; approved on the phone 2026-11-25, 41 file section 12). %1$s is net_worth_spoken. -->
     <string name="net_worth_investments">Investments</string>
     <string name="net_worth_investments_spoken">%1$s, investments, %2$s dollars</string>
+    <!-- Iteration 51 (CR13, AC-79): the card's sentence goes on with its unrealized line, read as a portfolio's summary line (label from portfolio_unrealized_label; D9, proposed, approved on the phone in step 15). %1$s is net_worth_investments_spoken. -->
+    <string name="net_worth_unrealized_spoken">%1$s, %2$s</string>
     <!-- Iteration 41 (CR5): About (wireframe 11; approved on the phone 2026-11-25, 41 file section 12). The app's name is app_name (ATS Dev in the development app). -->
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>

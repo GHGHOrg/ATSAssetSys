@@ -21,7 +21,7 @@ class MoreModelTest {
     fun more_withABackup_showsItsDateAndZone() {
         val moment = Instant.parse("2026-10-09T16:30:00Z")
         assertEquals(
-            MoreModel(lastBackup = LastBackup("2026-10-09", "EDT"), backupInterrupted = false, entries = entries),
+            MoreModel(lastBackup = LastBackup("2026-10-09", "12:30:00", "EDT"), backupInterrupted = false, entries = entries),
             More.of(moment, ZoneId.of("America/New_York")),
         )
     }

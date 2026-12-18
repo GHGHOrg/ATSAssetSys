@@ -74,12 +74,14 @@ class HoldingsScaleTest {
     }
 
     // Calls 6 and 8 are O(n²) on one holding; every other bounded growth is about n log n or less. On the spread
-    // shape, calls 6 and 8 have no ratio bound in section 9, only the fixed time.
+    // shape, calls 6 and 8 have no ratio bound in section 9, only the fixed time. 51 step 9: call 12 values every holding
+    // on every day, and on the spread shape both grow with n (n / 3 days, n / 30 holdings), so it is O(n²) there.
     private fun ratioBound(
         call: String,
         shape: ScaleShape,
     ): Double? = when {
         call.startsWith("6 ") || call.startsWith("8 ") -> if (shape == ScaleShape.ONE_HOLDING) 20.0 else null
+        call.startsWith("12 ") && shape == ScaleShape.SPREAD -> 20.0
         else -> 8.0
     }
 
@@ -111,6 +113,9 @@ class HoldingsScaleTest {
                 // 27: about 10 times its first measurement on this PC (2026-11-12: 0.300 and 0.588 ms), rounded up.
                 ("11 history" to ScaleShape.SPREAD) to 3.0,
                 ("11 history" to ScaleShape.ONE_HOLDING) to 6.0,
+                // 51 step 9: about 10 times its first measurement on this PC (2026-12-18: 114.416 and 9.423 ms), rounded up.
+                ("12 netWorthHistory" to ScaleShape.SPREAD) to 1_150.0,
+                ("12 netWorthHistory" to ScaleShape.ONE_HOLDING) to 95.0,
             )
 
         // The same calls on the code after 15c; the exponent is the expected growth, for the cap.
@@ -140,6 +145,11 @@ class HoldingsScaleTest {
                 ScaleCall("11 history", 1) {
                     TransactionHistory.rows(it.transactions, it.cashEntries, it.largestPortfolioId, HistoryFilter()) to
                         TransactionHistory.rows(it.transactions, it.cashEntries, it.largestPortfolioId, HistoryFilter(chip = HistoryChip.CASH))
+                },
+                // 51 step 9 (CR13): net worth on every day of the history (3,000 transactions span 1,000 days), each ticker
+                // with a close on every weekday, as the chart asks for it at each load.
+                ScaleCall("12 netWorthHistory", 2) {
+                    NetWorthHistory.points(it.cashEntries, it.transactions, it.weekdayCloses, it.lastDate.plusDays(1), Fraction.ZERO)
                 },
             )
 
@@ -181,6 +191,23 @@ internal class ScaleCall(
 )
 
 internal val ScaleHistory.nextSeq: Long get() = Transactions.nextSeq(cashEntries, transactions)
+
+// 51 step 9: a close for every ticker on every weekday from the first cash entry to the last transaction, built once per
+// history (not inside the timed call).
+private val weekdayClosesOf = java.util.IdentityHashMap<ScaleHistory, List<DailyClose>>()
+
+internal val ScaleHistory.weekdayCloses: List<DailyClose>
+    get() = synchronized(weekdayClosesOf) {
+        weekdayClosesOf.getOrPut(this) {
+            val first = cashEntries.minOf { it.date }
+            val days =
+                generateSequence(first) { it.plusDays(1) }
+                    .takeWhile { it <= lastDate }
+                    .filter { it.dayOfWeek != java.time.DayOfWeek.SATURDAY && it.dayOfWeek != java.time.DayOfWeek.SUNDAY }
+                    .toList()
+            transactions.map { it.ticker }.distinct().sorted().flatMap { ticker -> days.map { DailyClose(ticker, it, java.math.BigDecimal("123.45")) } }
+        }
+    }
 
 private val ScaleHistory.ofLargest: List<Transaction>
     get() = transactions.filter { it.portfolioId == largestPortfolioId && it.ticker == largestTicker }

@@ -176,6 +176,24 @@ interface RecordStore {
     suspend fun savePriceKey(key: String?)
 
     /**
+     * CR13 (51; C37): the history source's key, under the price key's rules: null while none is saved; never logged and
+     * never part of a message. Kept in the settings, not in the backup file; a restore deletes it (section 8, step 7).
+     */
+    suspend fun loadHistoryKey(): String?
+
+    /** Saves the history key, or clears it with null; the other settings are kept. */
+    suspend fun saveHistoryKey(key: String?)
+
+    /** CR13 (51; section 7, Price history): every kept daily close, by ticker, then date. */
+    suspend fun loadCloses(): List<DailyClose>
+
+    /**
+     * Keeps [closes] that are not kept yet, in one write; a close already kept for its ticker and date is never changed
+     * (section 7: once kept, never fetched again or changed).
+     */
+    suspend fun saveCloses(closes: List<DailyClose>)
+
+    /**
      * The backup state (31): no last backup and no mark when nothing was saved. Throws [UnreadableDataException] if
      * stored data exists but cannot be read.
      */

@@ -94,6 +94,7 @@ class RestoreOverDataFlowTest {
                 clock = clockAt("2026-10-26T12:00:00Z"),
                 newId = { "app-${++made}" },
                 priceSource = FakeSource(answer = accepted),
+                historySource = FakeHistory(),
                 isOnline = { true },
                 deviceZone = { ZoneOffset.UTC },
                 work = Dispatchers.Main,
@@ -266,7 +267,7 @@ class RestoreOverDataFlowTest {
         vm.onBackupPlace(FakeTarget())
         val confirm = requireNotNull(vm.state.value.restoreScreen?.confirm)
         assertEquals(BackupOutcome.SAVED, confirm.outcome)
-        assertEquals(LastBackup("2026-10-26", "Z"), confirm.lastBackup)
+        assertEquals(LastBackup("2026-10-26", "12:00:00", "Z"), confirm.lastBackup)
         assertTrue(confirm.canReplace)
     }
 

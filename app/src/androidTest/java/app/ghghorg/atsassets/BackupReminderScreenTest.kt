@@ -47,11 +47,12 @@ private fun reminderText(
     vararg args: Any,
 ): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
-// 2026-10-09 12:30 in New York, daylight time: "2026-10-09 EDT" (C15), and a moment 30 days later.
+// 2026-10-09 12:30 in New York, daylight time: "2026-10-09 12:30:00 EDT" (C15; CR13, 51, AC-77), and a moment 30 days later.
 private val REMINDER_BACKED_UP: Instant = Instant.parse("2026-10-09T16:30:00Z")
 private val REMINDER_NOW: Instant = REMINDER_BACKED_UP.plus(Duration.ofDays(30))
 private val REMINDER_ZONE: ZoneId = ZoneId.of("America/New_York")
 private const val REMINDER_DATE = "2026-10-09"
+private const val REMINDER_TIME = "12:30:00"
 private const val REMINDER_ZONE_NAME = "EDT"
 
 /** Overall with $10,000.00 cash and no portfolio; [lastBackup] against [REMINDER_NOW] decides whether a backup is due. */
@@ -74,12 +75,17 @@ private fun overallState(
     saving = stage == BackupStage.WRITING,
 )
 
-// The net worth card's sentence for [overallState]: cash only, so Investments is $0.00 (CR5, 41).
-private fun overallNetWorthSpoken(): String = reminderText(R.string.net_worth_investments_spoken, reminderText(R.string.net_worth_spoken, "10,000.00"), "0.00")
+// The net worth card's sentence for [overallState]: cash only, so Investments is $0.00 (CR5, 41) and the unrealized
+// gain/loss $0.00 with no percentage (CR13, 51).
+private fun overallNetWorthSpoken(): String = reminderText(
+    R.string.net_worth_unrealized_spoken,
+    reminderText(R.string.net_worth_investments_spoken, reminderText(R.string.net_worth_spoken, "10,000.00"), "0.00"),
+    reminderText(R.string.spoken_label_dollars, reminderText(R.string.portfolio_unrealized_label), "0.00"),
+)
 
 /**
  * Overall's backup reminder for TalkBack (32; spec section 9; AC-18, AC-56, AC-61 (d)): the banner says in words why a
- * backup is due, with the last backup's date and zone when there is one; Back up now and Dismiss are buttons, unavailable
+ * backup is due, with the last backup's date, time (CR13) and zone when there is one; Back up now and Dismiss are buttons, unavailable
  * while an export is under way; with nothing due, or after Dismiss, there is no banner; an export's line shows under the
  * banner, or alone once the backup is made.
  */
@@ -110,9 +116,9 @@ class BackupReminderTalkBackTest {
     }
 
     @Test
-    fun withAnOldBackup_theBannerReadsItsDateAndZone() {
+    fun withAnOldBackup_theBannerReadsItsDateTimeAndZone() {
         show(overallState(lastBackup = REMINDER_BACKED_UP))
-        composeRule.onNodeWithText(reminderText(R.string.backup_due_old, REMINDER_DATE, REMINDER_ZONE_NAME)).assertExists()
+        composeRule.onNodeWithText(reminderText(R.string.backup_due_old, REMINDER_DATE, REMINDER_TIME, REMINDER_ZONE_NAME)).assertExists()
         composeRule.onNode(button(R.string.backup_now)).assertIsEnabled()
         composeRule.onNode(button(R.string.backup_due_dismiss)).assertIsEnabled()
     }
@@ -145,9 +151,10 @@ class BackupReminderTalkBackTest {
 
     // Decision 1: once the backup is made the banner is gone, and the saved line stands in its place.
     @Test
-    fun aSavedBackup_showsItsLineAlone_withTheDateAndTheZone() {
+    fun aSavedBackup_showsItsLineAlone_withTheDateTimeAndZone() {
         show(overallState(lastBackup = REMINDER_NOW, outcome = BackupOutcome.SAVED))
-        composeRule.onNodeWithText(reminderText(R.string.backup_saved, "2026-11-08", "EST")).assertExists()
+        // 2026-11-08 16:30 UTC is 11:30 in New York, standard time.
+        composeRule.onNodeWithText(reminderText(R.string.backup_saved, "2026-11-08", "11:30:00", "EST")).assertExists()
         composeRule.onNode(button(R.string.backup_now)).assertDoesNotExist()
         composeRule.onNode(button(R.string.backup_due_dismiss)).assertDoesNotExist()
     }
@@ -196,7 +203,7 @@ class BackupReminderLargestFontLandscapeTest {
             }
         }
         composeRule
-            .onNodeWithText(reminderText(R.string.backup_due_old, REMINDER_DATE, REMINDER_ZONE_NAME))
+            .onNodeWithText(reminderText(R.string.backup_due_old, REMINDER_DATE, REMINDER_TIME, REMINDER_ZONE_NAME))
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNode(button(R.string.backup_now)).performScrollTo().assertIsDisplayed().performClick()

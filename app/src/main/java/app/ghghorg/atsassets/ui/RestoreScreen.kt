@@ -588,6 +588,10 @@ internal fun stringOf(text: RestoreText): Int = when (text) {
     RestoreText.SETTING_VALUE_UNKNOWN -> R.string.restore_setting_value_unknown
     RestoreText.SETTING_KEY_TWICE -> R.string.restore_setting_key_twice
     RestoreText.TAB_ORDER_NOT_EACH_ONCE -> R.string.restore_tab_order_not_each_once
+    RestoreText.CLOSE_IN_VERSION_1 -> R.string.restore_close_in_version_1
+    RestoreText.CLOSE_NOT_POSITIVE -> R.string.restore_close_not_positive
+    RestoreText.CLOSE_TOO_MANY_DECIMALS -> R.string.restore_close_too_many_decimals
+    RestoreText.DUPLICATE_CLOSE -> R.string.restore_duplicate_close
     RestoreText.CASH_NEGATIVE -> R.string.restore_cash_negative
     RestoreText.SHARES_NEGATIVE -> R.string.restore_shares_negative
     RestoreText.SELL_MORE_THAN_HELD -> R.string.restore_sell_more_than_held
