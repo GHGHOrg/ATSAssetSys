@@ -23,8 +23,10 @@ android {
         // 38a decisions 2 and 2d: MAJOR.MINOR.PATCH; the first release (38c) is 0.38.0, the first productive one (40)
         // 1.0.0. versionCode rises with every build that is installed. 2.0.0 (51, CR13): MAJOR, for the milestone (net
         // worth over time) and for the backup format raised to 2, which a 1.x release cannot read (CLAUDE.md section 4).
-        versionCode = 60
-        versionName = "2.0.0"
+        // 2.1.0 (52, CR14): MINOR, for a new feature (the holdings sort) and a database schema change the app migrates
+        // (17 to 18); the backup format stays 2.
+        versionCode = 61
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
