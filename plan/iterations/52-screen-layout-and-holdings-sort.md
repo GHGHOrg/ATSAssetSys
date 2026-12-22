@@ -97,4 +97,5 @@ Proposed in the steps that add it, approved on the phone in step 9: the three co
 
 ## 13. Status and notes
 - Draft 2026-12-23.
-- Approved 2026-12-23 (your A).
+- Approved 2026-12-23 (your A); committed as 95a1440. Your instruction (2026-12-23): work on through the steps until a commit is needed, each green step's tree held with its own commit message (CLAUDE.md, the held-steps pitfall), the commits proposed one per step.
+- Step 1 (2026-12-23): baseline, all with --rerun-tasks (spotlessCheck, build, tests, lint, `:app:compileDebugAndroidTestKotlin`), green in 2 m 52 s: core 627 tests (1 skipped), app debug 1,166, app release 1; 288 `@Test` lines in androidTest; the debug APK 50,298,780 bytes, 12 dex files (classes.dex 18,905,824, classes11.dex 14,096,020, classes8.dex 3,056,408, classes12.dex 2,147,112). Lint 5 findings: the 4 listed and a new GradleDependency for androidx.activity:activity-compose 1.13.0 (1.13.1 available, libs.versions.toml:9; lint's index, no Dependabot pull request), listed in CLAUDE.md, not updated here (section 3).
