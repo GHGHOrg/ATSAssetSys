@@ -928,4 +928,8 @@
     <string name="holdings_sorted_z_to_a">Z to A</string>
     <string name="holdings_sorted_largest_first">largest first</string>
     <string name="holdings_sorted_smallest_first">smallest first</string>
+    <!-- Iteration 52 (CR14): Month-end's heading as TalkBack reads it, collapsed and expanded (view 2; D9, proposed in step
+         6, approved on the phone in step 9). -->
+    <string name="month_end_collapsed_spoken">Month-end, collapsed</string>
+    <string name="month_end_expanded_spoken">Month-end, expanded</string>
 </resources>

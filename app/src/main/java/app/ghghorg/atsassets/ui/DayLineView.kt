@@ -40,9 +40,11 @@ private fun dayColor(
 }
 
 /**
- * "1-day gain/loss  +$16.00 (+1.27%)" as one line, indented and smaller in a card or header ([indented]), colored by the
- * dollar figure's sign (section 6); no percentage at a start of $0.00. TalkBack reads it as part of its card or row
- * ([daySpoken]), so it adds no node of its own.
+ * "1-day gain/loss  +$16.00 (+1.27%)" as one line, colored by the dollar figure's sign (section 6); no percentage at a
+ * start of $0.00. In a card or header ([indented]) it is indented and, since CR14 (52 step 6; views 1, 2, 3 and 6;
+ * AC-82), in body size like the unrealized gain/loss line above it: the net worth card on Overall and Net Worth (Total),
+ * a portfolio's card and Holding detail's header; before CR14 it was in the smaller one-day size. TalkBack reads it as
+ * part of its card or row ([daySpoken]), so it adds no node of its own.
  */
 @Composable
 internal fun DayLineRow(
@@ -52,23 +54,28 @@ internal fun DayLineRow(
     onSummary: Boolean = false,
 ) {
     val colors = AtsTheme.colors
-    Row(
+    val style = typeStyle(if (indented) "body" else "oneDay")
+    // CR14 (52 step 6): at body size the figures stay at the right edge, beside the label or under it (C26), as the
+    // summary lines above it.
+    StartEndRow(
         modifier = modifier.fillMaxWidth().padding(start = if (indented) tokenDp("spaceMargin") else 0.dp),
-        horizontalArrangement = Arrangement.spacedBy(tokenDp("fieldDensePadding")),
-    ) {
-        Text(
-            text = stringResource(R.string.day_label),
-            style = typeStyle("oneDay"),
-            color = if (onSummary) colors.onSummaryMuted else colors.textSecondary,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = dayFigures(day),
-            style = typeStyle("oneDay"),
-            color = dayColor(day, onSummary),
-            textAlign = TextAlign.End,
-        )
-    }
+        gap = tokenDp("fieldDensePadding"),
+        start = {
+            Text(
+                text = stringResource(R.string.day_label),
+                style = style,
+                color = if (onSummary) colors.onSummaryMuted else colors.textSecondary,
+            )
+        },
+        end = {
+            Text(
+                text = dayFigures(day),
+                style = style,
+                color = dayColor(day, onSummary),
+                textAlign = TextAlign.End,
+            )
+        },
+    )
 }
 
 /** A card's line of its own for TalkBack (a portfolio's summary): the day line with its sentence. */

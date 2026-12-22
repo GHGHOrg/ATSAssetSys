@@ -442,7 +442,14 @@ private fun BarContent(
             NetWorthActions(
                 onBack = viewModel::closeNetWorth,
                 onRefresh = viewModel::onPullToRefresh,
-                chart = ChartActions(onDrag = viewModel::onChartDrag, onZoom = viewModel::onChartZoom, onTap = viewModel::onChartTap),
+                chart =
+                ChartActions(
+                    onDrag = viewModel::onChartDrag,
+                    onZoom = viewModel::onChartZoom,
+                    onTap = viewModel::onChartTap,
+                    // CR14 (52 step 6): Month-end's heading.
+                    onToggleMonthEnd = viewModel::toggleMonthEnd,
+                ),
             ),
         )
 

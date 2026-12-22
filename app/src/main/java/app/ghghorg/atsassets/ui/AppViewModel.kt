@@ -705,6 +705,8 @@ data class AppState(
     // screen, drawn in the window, null while none is.
     val holdingsOrder: HoldingsOrder = HoldingsOrder.DEFAULT,
     val holdingsMenuColumn: HoldingsColumn? = null,
+    // CR14 (52 step 6; view 2): Month-end's list on Net Worth (Total) is open; collapsed each time the screen opens.
+    val monthEndOpen: Boolean = false,
     // 16a: a price refresh runs (the "updating" indicator), and the last one failed (the quiet refresh-failed line).
     val refreshing: Boolean = false,
     val refreshFailed: Boolean = false,
@@ -1589,8 +1591,9 @@ class AppViewModel(
         portfolioNeedsOpeningBalance = false,
         portfolioId = null,
         portfolioMenuOpen = false,
-        // CR14 (52 step 4): a sort menu ends with the portfolio's screen; the order stays.
+        // CR14 (52 step 4): a sort menu ends with the portfolio's screen; the order stays. Step 6: Month-end collapses.
         holdingsMenuColumn = null,
+        monthEndOpen = false,
         renameDialog = null,
         // 29: the Delete dialog and the blocked message end with the portfolio's screen.
         deleteDialog = null,
@@ -2175,8 +2178,15 @@ class AppViewModel(
         val current = mutableState.value
         if (current.screen != Screen.TABS || current.tab !in setOf(Tab.OVERALL, Tab.MORE)) return
         if (current.buySellMenuOpen || current.buyNotice != null || current.portfolioDialog != null || current.allocationMenuOpen) return
-        // CR13 (51 step 12): the chart opens on its opening range, with no day tapped (view 2: not saved).
-        mutableState.update { it.copy(screen = Screen.NET_WORTH, chartView = null, chartTapped = null) }
+        // CR13 (51 step 12): the chart opens on its opening range, with no day tapped (view 2: not saved). CR14 (52 step 6):
+        // and Month-end collapsed.
+        mutableState.update { it.copy(screen = Screen.NET_WORTH, chartView = null, chartTapped = null, monthEndOpen = false) }
+    }
+
+    /** CR14 (52 step 6; view 2; AC-82): a tap on Month-end's heading opens or collapses its list; on Net Worth (Total) only. */
+    fun toggleMonthEnd() {
+        if (mutableState.value.screen != Screen.NET_WORTH) return
+        mutableState.update { it.copy(monthEndOpen = !it.monthEndOpen) }
     }
 
     /**
@@ -2435,7 +2445,7 @@ class AppViewModel(
     /** "<" or Android Back: back to the tab it was opened from. */
     fun closeNetWorth() {
         if (mutableState.value.screen != Screen.NET_WORTH) return
-        mutableState.update { it.copy(screen = Screen.TABS) }
+        mutableState.update { it.copy(screen = Screen.TABS, monthEndOpen = false) }
     }
 
     /** "<" or Android Back: back to the list. Ignored while a save is running. */

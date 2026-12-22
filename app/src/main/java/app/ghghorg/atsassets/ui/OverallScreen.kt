@@ -82,12 +82,13 @@ fun OverallScreen(
                         onOpen = onOpenNetWorth,
                         day = overall.day,
                     )
-                    AllocationSummary(state, onOpenAllocationChoice, onOpenNetWorth)
+                    // CR14 (52 step 6; markers 3 and 4; AC-82): the portfolios before the allocation summary.
                     if (state.portfolios.isEmpty()) {
                         NoPortfoliosYet(onCreatePortfolio)
                     } else {
                         PortfolioRows(overall.portfolios, onOpenPortfolio)
                     }
+                    AllocationSummary(state, onOpenAllocationChoice, onOpenNetWorth)
                     PriceRefreshLines(refreshing = false, failed = overall.refresh.failed, noKey = overall.refresh.noKey)
                 } else {
                     GuidedSteps(onSetOpeningBalance)
