@@ -2121,9 +2121,10 @@ internal class FakeStore(
     }
 
     // CR14 (52 step 2): the holdings sort order, none from the start (ticker A to Z, as RoomRecordStore reads it); each
-    // save as given.
+    // save as given. [holdingsOrderSaveError] (52 step 4) fails this save alone.
     var storedHoldingsOrder: HoldingsOrder? = null
     val savedHoldingsOrders = mutableListOf<HoldingsOrder>()
+    var holdingsOrderSaveError: Throwable? = null
 
     override suspend fun loadHoldingsOrder(): HoldingsOrder {
         loadError?.let { throw it }
@@ -2132,7 +2133,7 @@ internal class FakeStore(
 
     override suspend fun saveHoldingsOrder(order: HoldingsOrder) {
         gate?.await()
-        saveError?.let { throw it }
+        (holdingsOrderSaveError ?: saveError)?.let { throw it }
         savedHoldingsOrders.add(order)
         storedHoldingsOrder = order
     }

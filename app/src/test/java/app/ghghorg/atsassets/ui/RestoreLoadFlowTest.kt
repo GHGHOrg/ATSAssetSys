@@ -12,6 +12,8 @@ import app.ghghorg.atsassets.core.CashType
 import app.ghghorg.atsassets.core.ClassList
 import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.HiddenHolding
+import app.ghghorg.atsassets.core.HoldingsOrder
+import app.ghghorg.atsassets.core.HoldingsSortKey
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Listing
 import app.ghghorg.atsassets.core.Lookup
@@ -162,6 +164,21 @@ class RestoreLoadFlowTest {
         assertNull(state.lastBackup)
         assertTrue(state.backupDue)
         assertNull(vm.restoreReady)
+    }
+
+    // CR14 (52 step 4; section 8, step 7; AC-83): an app with no data can still keep a holdings sort order (app state);
+    // a restore puts the list back in ticker order, A to Z, in the store and on the screen.
+    @Test
+    fun aRestore_putsTheHoldingsBackInTickerOrder() {
+        val store = emptyStore()
+        store.storedHoldingsOrder = HoldingsOrder(HoldingsSortKey.GAIN_VALUE, reversed = true)
+        val vm = vm(store)
+        assertEquals(HoldingsOrder(HoldingsSortKey.GAIN_VALUE, reversed = true), vm.state.value.holdingsOrder)
+        vm.checked(fileOf(sourceStore()))
+        vm.restoreNow()
+        assertEquals(RestoreStep.RESULT, vm.wizard.step)
+        assertNull(store.storedHoldingsOrder)
+        assertEquals(HoldingsOrder.DEFAULT, vm.state.value.holdingsOrder)
     }
 
     // CR2: the state hands the wizard's screen its model through the restore: Restore offered on the summary of an app
