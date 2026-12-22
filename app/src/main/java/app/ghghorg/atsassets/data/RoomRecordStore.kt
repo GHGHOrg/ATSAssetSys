@@ -15,6 +15,7 @@ import app.ghghorg.atsassets.core.DailyCloses
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.Hiding
+import app.ghghorg.atsassets.core.HoldingsOrder
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.ListResult
 import app.ghghorg.atsassets.core.Portfolio
@@ -479,6 +480,22 @@ class RoomRecordStore(
 
     override suspend fun saveHistoryKey(key: String?) {
         settingsDaoForSave().saveHistoryKey(key)
+    }
+
+    override suspend fun loadHoldingsOrder(): HoldingsOrder = withContext(Dispatchers.IO) {
+        try {
+            database.settingsDao().load().toHoldingsOrder()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: UnreadableDataException) {
+            throw e
+        } catch (e: Exception) {
+            throw UnreadableDataException("The stored data could not be read.", e)
+        }
+    }
+
+    override suspend fun saveHoldingsOrder(order: HoldingsOrder) {
+        settingsDaoForSave().saveHoldingsOrder(order.text)
     }
 
     override suspend fun loadCloses(): List<DailyClose> = withContext(Dispatchers.IO) {
@@ -1038,6 +1055,21 @@ internal fun SettingsRow?.toHistoryKey(): String? {
 internal fun SettingsRow?.withHistoryKey(historyKey: String?): SettingsRow {
     if (this == null) return SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, historyKey = historyKey)
     return copy(historyKey = historyKey)
+}
+
+/**
+ * CR14 (52): no settings row, none with an order, or an order that cannot be read, is ticker order, A to Z
+ * ([HoldingsOrder.parse]): the order only arranges a list, so a damaged value does not stop the app.
+ */
+internal fun SettingsRow?.toHoldingsOrder(): HoldingsOrder = HoldingsOrder.parse(this?.holdingsOrder)
+
+/** CR14 (52): the settings row with [order] as its holdings order, or a new row with it and the default lock choice. */
+internal fun SettingsRow?.withHoldingsOrder(order: HoldingsOrder): SettingsRow = withHoldingsOrder(order.text)
+
+/** The same, from the order's kept text (the DAO's save). */
+internal fun SettingsRow?.withHoldingsOrder(holdingsOrder: String): SettingsRow {
+    if (this == null) return SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, holdingsOrder = holdingsOrder)
+    return copy(holdingsOrder = holdingsOrder)
 }
 
 /** CR13 (51): a kept close as its row: the date as YYYY-MM-DD, the value exact as text (4.10). */

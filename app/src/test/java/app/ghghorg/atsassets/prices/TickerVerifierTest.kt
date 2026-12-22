@@ -10,6 +10,7 @@ import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.HiddenHolding
+import app.ghghorg.atsassets.core.HoldingsOrder
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
 import app.ghghorg.atsassets.core.Listing
@@ -145,6 +146,10 @@ class TickerVerifierTest {
         override suspend fun loadHistoryKey(): String? = error("not used")
 
         override suspend fun saveHistoryKey(key: String?) = error("not used")
+
+        override suspend fun loadHoldingsOrder(): HoldingsOrder = error("not used")
+
+        override suspend fun saveHoldingsOrder(order: HoldingsOrder) = error("not used")
 
         override suspend fun loadCloses(): List<DailyClose> = error("not used")
 
