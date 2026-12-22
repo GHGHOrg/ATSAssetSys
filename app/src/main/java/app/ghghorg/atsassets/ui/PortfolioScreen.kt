@@ -235,14 +235,9 @@ private fun HoldingsHeading(
             .widthIn(min = tokenDp("spaceTouch"))
             .onGloballyPositioned { onPlaced(heading.column, it.boundsInRoot()) }
             .clickable(role = Role.Button) { onTap(heading.column) }
-            .clearAndSetSemantics {
-                contentDescription = spoken
-                role = Role.Button
-                onClick {
-                    onTap(heading.column)
-                    true
-                }
-            },
+            // One node for TalkBack, which reads the content description in place of the name; the name's text stays in
+            // the tree for the look's screen test (HoldingsDesignTest).
+            .semantics(mergeDescendants = true) { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(tokenDp("cardGap"), Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -237,9 +237,10 @@ private fun logNode(
  * Runs [action], then waits [ms]: MainActivity's window never loses the focus meanwhile, so the cover does not replace
  * [what] (07). A listener, not polling: a popup that took the focus lived about 150 ms (plan/spikes/screen-tests.md 11.4,
  * the 07b defect runs). The wait lets Compose draw (waitForIdle), or a popup opened by [action] would appear only in the
- * next step.
+ * next step. CR14 (52 step 7): any activity's rule, MainActivity's included, for a menu that only shows with data the
+ * emulator cannot make (a holding needs the price source; 28 risk 4): a separate window takes the focus on any activity.
  */
-internal fun MainRule.assertFocusHeld(
+internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.assertFocusHeld(
     what: String,
     ms: Long = 1_500,
     action: () -> Unit,
@@ -250,13 +251,13 @@ internal fun MainRule.assertFocusHeld(
     val failure = runCatching(action).exceptionOrNull() ?: runCatching { idleFor(ms) }.exceptionOrNull()
     runOnUiThread { if (observer.isAlive) observer.removeOnWindowFocusChangeListener(listener) }
     if (losses.get() > 0) {
-        val message = "MainActivity's window lost the focus ${losses.get()} time(s) while $what was open, so the cover screen replaces it (07)"
+        val message = "The activity's window lost the focus ${losses.get()} time(s) while $what was open, so the cover screen replaces it (07)"
         throw AssertionError(message, failure)
     }
     failure?.let { throw it }
 }
 
-private fun MainRule.idleFor(ms: Long) {
+private fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.idleFor(ms: Long) {
     val end = SystemClock.uptimeMillis() + ms
     while (SystemClock.uptimeMillis() < end) {
         waitForIdle()
