@@ -37,11 +37,14 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.ghghorg.atsassets.ui.theme.AtsIcon
 import app.ghghorg.atsassets.ui.theme.AtsTheme
@@ -295,30 +298,37 @@ internal fun AtsValueRow(
     }
 }
 
-/** One item of a menu drawn inside the window (the ⋮ menu): 48 tall, Asap 16 (D-34). */
+/**
+ * One item of a menu drawn inside the window (the ⋮ menu): 48 tall, Asap 16 (D-34). CR14 (52 step 5): [checked] true
+ * marks the choice in force of a choice menu (the holdings' sort menus, view 3) with a check at its end, and TalkBack
+ * reads it as selected; null for a menu of actions, which has no check.
+ */
 internal class AtsMenuItem(
     val text: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
+    val checked: Boolean? = null,
 )
 
 /**
  * A menu inside the window, at the top end of the screen, over a scrim that closes it (D-34). [title], when given, is
- * the pane title TalkBack announces as the menu opens (the ⋮ menu's "Portfolio menu"), on the menu's own node.
+ * the pane title TalkBack announces as the menu opens (the ⋮ menu's "Portfolio menu"), on the menu's own node. CR14 (52
+ * step 5): with [anchor], the menu's top end sits at that point of the scrim (under a heading, wireframe 03 frame C),
+ * moved in as far as needed to stay inside it.
  */
 @Composable
 internal fun AtsMenu(
     items: List<AtsMenuItem>,
     onDismiss: () -> Unit,
     title: String? = null,
+    anchor: IntOffset? = null,
 ) {
     val colors = AtsTheme.colors
     val shape = RoundedCornerShape(tokenDp("radiusDefault"))
     AtsScrim(onDismiss) {
         Column(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(tokenDp("spaceMargin"))
+                .then(if (anchor == null) Modifier.align(Alignment.TopEnd).padding(tokenDp("spaceMargin")) else Modifier.placedAt(anchor))
                 .width(tokenDp("layerMenuWidth"))
                 // A node of its own: the scrim is a click target that merges its children, and a pane title cannot be
                 // merged into it (run 46098085734: "merge function called on unmergeable property PaneTitle"). The items
@@ -329,18 +339,34 @@ internal fun AtsMenu(
                 .background(colors.float),
         ) {
             for (item in items) {
-                Box(
+                val checked = item.checked
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = tokenDp("spaceTouch"))
                         .clickable(enabled = item.enabled, role = Role.Button, onClick = item.onClick)
+                        .then(if (checked != null) Modifier.semantics { selected = checked } else Modifier)
                         .unavailable(item.enabled)
                         .padding(horizontal = tokenDp("layerMenuItemPadding")),
-                    contentAlignment = Alignment.CenterStart,
+                    horizontalArrangement = Arrangement.spacedBy(tokenDp("rowControlGap")),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(item.text, style = typeStyle("body"), color = colors.text)
+                    Text(item.text, style = typeStyle("body"), color = colors.text, modifier = Modifier.weight(1f))
+                    if (checked == true) AtsIcon(LucideIcon.CHECK, tint = colors.text, size = tokenDp("fieldMarkSize"))
                 }
             }
         }
+    }
+}
+
+/** CR14 (52 step 5): places the element with its top end at [anchor] of the space it is given, kept inside that space. */
+private fun Modifier.placedAt(anchor: IntOffset): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    layout(width, height) {
+        val x = (anchor.x - placeable.width).coerceIn(0, maxOf(0, width - placeable.width))
+        val y = anchor.y.coerceIn(0, maxOf(0, height - placeable.height))
+        placeable.place(x, y)
     }
 }

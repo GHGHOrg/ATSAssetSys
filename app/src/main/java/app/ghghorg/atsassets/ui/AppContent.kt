@@ -195,6 +195,10 @@ private fun BarContent(
                 onOpenAllocation = viewModel::openAllocation,
                 onOpenHistory = viewModel::openTransactionHistory,
                 onDelete = viewModel::openDelete,
+                // CR14 (52 step 5): the holdings headings and sort menus.
+                onSortHeading = viewModel::onHoldingsHeading,
+                onChooseSort = viewModel::chooseHoldingsSort,
+                onCloseSortMenu = viewModel::closeHoldingsMenu,
             ),
         )
 

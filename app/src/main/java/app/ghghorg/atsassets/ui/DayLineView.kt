@@ -126,7 +126,7 @@ internal fun daySpoken(
 }
 
 // The color's sign is the dollar figure's (section 6): green, red or none.
-private fun daySign(day: DayLineModel): Int = when (day.spoken.sign) {
+internal fun daySign(day: DayLineModel): Int = when (day.spoken.sign) {
     FigureSign.PLUS -> 1
     FigureSign.MINUS -> -1
     FigureSign.NONE -> 0

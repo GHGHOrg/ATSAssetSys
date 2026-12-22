@@ -6,17 +6,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,8 +39,10 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import app.ghghorg.atsassets.R
 import app.ghghorg.atsassets.core.Fraction
+import app.ghghorg.atsassets.core.HoldingsSortKey
 import app.ghghorg.atsassets.core.Quantity
 import app.ghghorg.atsassets.ui.design.AtsCard
 import app.ghghorg.atsassets.ui.design.AtsIconButton
@@ -43,6 +58,7 @@ import app.ghghorg.atsassets.ui.theme.gainLossColor
 import app.ghghorg.atsassets.ui.theme.tokenDp
 import app.ghghorg.atsassets.ui.theme.typeStyle
 import java.math.BigDecimal
+import kotlin.math.roundToInt
 
 /**
  * One portfolio (view 3, wireframe 3 frame B), in the design system (44a step 8 group (b); drawing
@@ -58,11 +74,23 @@ fun PortfolioScreen(
     modifier: Modifier = Modifier,
 ) {
     val portfolio = state.shownPortfolio ?: return
-    BackHandler(onBack = if (state.portfolioMenuOpen) actions.onCloseMenu else actions.onBack)
-    Box(modifier = modifier.fillMaxSize()) {
-        // While the menu is open, TalkBack reads only the menu. The Delete dialog and the blocked message are drawn by
+    // CR14 (52 step 5): a sort menu, open over the screen, closes on Back as the ⋮ menu does.
+    val sortMenu = state.holdingsMenu
+    BackHandler(
+        onBack =
+        when {
+            state.portfolioMenuOpen -> actions.onCloseMenu
+            sortMenu != null -> actions.onCloseSortMenu
+            else -> actions.onBack
+        },
+    )
+    // Where each heading and this screen sit in the window, so a sort menu opens under its heading (wireframe 03 frame C).
+    val headingBounds = remember { mutableStateMapOf<HoldingsColumn, Rect>() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier = modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        // While a menu is open, TalkBack reads only the menu. The Delete dialog and the blocked message are drawn by
         // AppContent over the bar, which hides this screen from TalkBack while they are open (29 step 10).
-        val under = if (state.portfolioMenuOpen) Modifier.clearAndSetSemantics { } else Modifier
+        val under = if (state.portfolioMenuOpen || sortMenu != null) Modifier.clearAndSetSemantics { } else Modifier
         AtsScreen(
             title = portfolio.name,
             modifier = Modifier.fillMaxSize().then(under),
@@ -73,8 +101,22 @@ fun PortfolioScreen(
             },
         ) {
             PricePullToRefresh(state.refreshing, actions.onRefresh, Modifier.weight(1f).fillMaxWidth()) {
-                PortfolioContent(state, portfolio.id, actions, Modifier.fillMaxSize())
+                PortfolioContent(state, portfolio.id, actions, { column, bounds -> headingBounds[column] = bounds }, Modifier.fillMaxSize())
             }
+        }
+        // CR14 (52 step 5; view 3; wireframe 03 markers 8 and 9): the open sort menu, inside the window over a scrim, under
+        // its heading, the choice in force checked. No DropdownMenu or Popup: a separate window would take the focus.
+        if (sortMenu != null) {
+            val bounds = headingBounds[sortMenu.column]
+            AtsMenu(
+                items =
+                sortMenu.choices.map { key ->
+                    AtsMenuItem(stringResource(sortChoice(key)), { actions.onChooseSort(key) }, checked = key == sortMenu.checked)
+                },
+                onDismiss = actions.onCloseSortMenu,
+                title = stringResource(if (sortMenu.column == HoldingsColumn.DAY) R.string.holdings_day_menu else R.string.holdings_value_menu),
+                anchor = bounds?.let { IntOffset((it.right - origin.x).roundToInt(), (it.bottom - origin.y).roundToInt()) },
+            )
         }
         // The catalog's menu inside the window, over a scrim, under ⋮ (drawing 03 frame C, D-34). No DropdownMenu or
         // Popup: a separate window would take the focus (CLAUDE.md).
@@ -97,6 +139,7 @@ private fun PortfolioContent(
     state: AppState,
     portfolioId: String,
     actions: PortfolioScreenActions,
+    onHeadingPlaced: (HoldingsColumn, Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -105,7 +148,7 @@ private fun PortfolioContent(
     ) {
         val holdings = state.portfolioHoldingRows(portfolioId)
         SummaryCard(state.portfolioFigures(portfolioId), state.priceRefresh)
-        HoldingsCard(holdings, actions)
+        HoldingsCard(holdings, state.holdingsHeadings, actions, onHeadingPlaced)
         // View 3's links, in its order: Allocation (19), Transaction history (27), Hidden holdings.
         AtsCard(padded = false) {
             LinkRow(stringResource(R.string.allocation_title), stringResource(R.string.allocation_link_spoken), actions.onOpenAllocation)
@@ -118,36 +161,29 @@ private fun PortfolioContent(
 }
 
 /**
- * The holdings card (drawing 03 frame B, note 4): "Holdings" in medium 16 as its heading and, with holdings, "Unrealized
- * gain/loss" in Asap Condensed 14 medium, secondary, over the right column; then a row per holding, or one plain line.
+ * The holdings card (drawing 03 frame B, note 4): "Holdings" in medium 16 as its heading; with holdings, CR14 (52 step 5;
+ * view 3; wireframe 03 markers 5, 8 and 9) the three column headings in Asap Condensed 14 medium, secondary, each a
+ * button that sorts (the ticker's) or opens its sort menu (the 1-day's and the value's), the one in force with its arrow;
+ * then a row per holding in the order in force, or one plain line.
  */
 @Composable
 private fun HoldingsCard(
     holdings: List<PortfolioHoldingRowModel>,
+    headings: List<HoldingsHeadingModel>,
     actions: PortfolioScreenActions,
+    onHeadingPlaced: (HoldingsColumn, Rect) -> Unit,
 ) {
     val colors = AtsTheme.colors
     AtsCard(padded = false) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = tokenDp("spaceInset"), end = tokenDp("spaceInset"), top = tokenDp("spaceInset")),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                text = stringResource(R.string.portfolio_holdings),
-                style = typeStyle("sectionHeading"),
-                color = colors.text,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            if (holdings.isNotEmpty()) {
-                // Over the figures, not the chevron: the chevron's width and the row's gap to its right.
-                Text(
-                    text = stringResource(R.string.portfolio_unrealized_label),
-                    style = typeStyle("columnHead"),
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(end = tokenDp("fieldMarkSize") + tokenDp("spaceInset")),
-                )
-            }
-        }
+        Text(
+            text = stringResource(R.string.portfolio_holdings),
+            style = typeStyle("sectionHeading"),
+            color = colors.text,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = tokenDp("spaceInset"), end = tokenDp("spaceInset"), top = tokenDp("spaceInset"))
+                .semantics { heading() },
+        )
         if (holdings.isEmpty()) {
             Text(
                 text = stringResource(R.string.portfolio_no_holdings_yet),
@@ -156,11 +192,117 @@ private fun HoldingsCard(
                 modifier = Modifier.padding(tokenDp("spaceInset")),
             )
         } else {
+            // The headings stand over their columns: the rows' side padding, and room for the rows' chevron at the end.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = tokenDp("spaceInset")),
+                horizontalArrangement = Arrangement.spacedBy(tokenDp("spaceInset")),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val (ticker, day, value) = headings
+                HoldingColumns(
+                    modifier = Modifier.weight(1f),
+                    ticker = { HoldingsHeading(ticker, actions.onSortHeading, onHeadingPlaced) },
+                    day = { HoldingsHeading(day, actions.onSortHeading, onHeadingPlaced) },
+                    value = { HoldingsHeading(value, actions.onSortHeading, onHeadingPlaced) },
+                )
+                Spacer(Modifier.width(tokenDp("fieldMarkSize")))
+            }
+            AtsRowDivider()
             holdings.forEachIndexed { index, holding ->
                 if (index > 0) AtsRowDivider()
                 HoldingRow(holding) { actions.onOpenHolding(holding.ticker) }
             }
         }
+    }
+}
+
+/**
+ * CR14 (52 step 5; view 3): one column heading, at least 48 square: its name and, while the order in force is its own,
+ * an arrow up (A to Z, smallest first) or down (Z to A, largest first). TalkBack reads it as a button with the order in
+ * force, "1-day gain/loss, sorted by value, largest first".
+ */
+@Composable
+private fun HoldingsHeading(
+    heading: HoldingsHeadingModel,
+    onTap: (HoldingsColumn) -> Unit,
+    onPlaced: (HoldingsColumn, Rect) -> Unit,
+) {
+    val colors = AtsTheme.colors
+    val spoken = headingSpoken(heading)
+    Row(
+        modifier = Modifier
+            .heightIn(min = tokenDp("spaceTouch"))
+            .widthIn(min = tokenDp("spaceTouch"))
+            .onGloballyPositioned { onPlaced(heading.column, it.boundsInRoot()) }
+            .clickable(role = Role.Button) { onTap(heading.column) }
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+                onClick {
+                    onTap(heading.column)
+                    true
+                }
+            },
+        horizontalArrangement = Arrangement.spacedBy(tokenDp("cardGap"), Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = stringResource(columnLabel(heading.column)), style = typeStyle("columnHead"), color = colors.textSecondary)
+        heading.arrow?.let {
+            AtsIcon(if (it == SortArrow.UP) LucideIcon.ARROW_UP else LucideIcon.ARROW_DOWN, tint = colors.textSecondary, size = tokenDp("fieldMarkSize"))
+        }
+    }
+}
+
+private fun columnLabel(column: HoldingsColumn): Int = when (column) {
+    HoldingsColumn.TICKER -> R.string.holdings_column_ticker
+    HoldingsColumn.DAY -> R.string.holdings_column_day
+    HoldingsColumn.VALUE -> R.string.holdings_column_value
+}
+
+/** A sort menu's choice as it shows (view 3). */
+private fun sortChoice(key: HoldingsSortKey): Int = when (key) {
+    HoldingsSortKey.TICKER -> R.string.holdings_column_ticker
+    HoldingsSortKey.DAY_PERCENT -> R.string.holdings_sort_day_percent
+    HoldingsSortKey.DAY_VALUE -> R.string.holdings_sort_day_value
+    HoldingsSortKey.MARKET_VALUE -> R.string.holdings_sort_market_value
+    HoldingsSortKey.GAIN_PERCENT -> R.string.holdings_sort_gain_percent
+    HoldingsSortKey.GAIN_VALUE -> R.string.holdings_sort_gain_value
+}
+
+/** A heading's TalkBack text: its name, and with the order in force what it is sorted by and which way. */
+@Composable
+private fun headingSpoken(heading: HoldingsHeadingModel): String {
+    val label =
+        stringResource(
+            when (heading.column) {
+                HoldingsColumn.TICKER -> R.string.holdings_heading_ticker_spoken
+                HoldingsColumn.DAY -> R.string.holdings_heading_day_spoken
+                HoldingsColumn.VALUE -> R.string.holdings_heading_value_spoken
+            },
+        )
+    val direction = heading.direction ?: return label
+    val way =
+        stringResource(
+            when (direction) {
+                SortDirection.A_TO_Z -> R.string.holdings_sorted_a_to_z
+                SortDirection.Z_TO_A -> R.string.holdings_sorted_z_to_a
+                SortDirection.LARGEST_FIRST -> R.string.holdings_sorted_largest_first
+                SortDirection.SMALLEST_FIRST -> R.string.holdings_sorted_smallest_first
+            },
+        )
+    val by =
+        when (heading.sortedBy) {
+            HoldingsSortKey.DAY_PERCENT -> R.string.holdings_sorted_percent
+            HoldingsSortKey.DAY_VALUE -> R.string.holdings_sorted_value
+            HoldingsSortKey.MARKET_VALUE -> R.string.holdings_sorted_market_value
+            HoldingsSortKey.GAIN_PERCENT -> R.string.holdings_sorted_gain_percent
+            HoldingsSortKey.GAIN_VALUE -> R.string.holdings_sorted_gain_value
+            HoldingsSortKey.TICKER, null -> null
+        }
+    return if (by == null) {
+        stringResource(R.string.holdings_heading_sorted, label, way)
+    } else {
+        stringResource(R.string.holdings_heading_sorted_by, label, stringResource(by), way)
     }
 }
 
@@ -214,6 +356,10 @@ class PortfolioScreenActions(
     val onOpenHistory: () -> Unit = {},
     // 29: Delete in the menu (wireframe 10d); the dialog and the blocked message are AppContent's (step 10).
     val onDelete: () -> Unit = {},
+    // CR14 (52 step 5): a holdings heading tapped, a sort menu's choice, and the sort menu closed (Back or outside it).
+    val onSortHeading: (HoldingsColumn) -> Unit = {},
+    val onChooseSort: (HoldingsSortKey) -> Unit = {},
+    val onCloseSortMenu: () -> Unit = {},
 )
 
 /**
@@ -333,11 +479,12 @@ internal fun SummaryLine(
 
 /**
  * A holding (wireframe 3 marker 5, format of marker 6), drawn from its model (CR2, 16a decision 1): the ticker in
- * medium 16 and the shares in secondary 14 under it, the value in 16 and the gain/loss in 14 in green or red with its
- * sign at its latest price, or "no price, at cost" (4.8); a sold-out holding shows 0 shares and $0.00 with no flag (11
- * wording 4). A stale price shows "stale" with its own time in condensed 12 under the gain (wireframe 3 marker 6; 16b).
- * Then a chevron (drawing 03 frame B, note 5). One tap target opening Holding detail (iteration 10), read by TalkBack as
- * one button.
+ * medium 16 and the shares in secondary 14 under it; CR14 (52 step 5) the 1-day figure over its percentage in a column
+ * of its own, none for a holding without one; the value in 16 and the gain/loss in 14 in green or red with its sign at its
+ * latest price, or "no price, at cost" (4.8); a sold-out holding shows 0 shares and $0.00 with no flag (11 wording 4). A
+ * stale price shows "stale" with its own time in condensed 12 under the gain (wireframe 3 marker 6; 16b). Then a chevron
+ * (drawing 03 frame B, note 5). One tap target opening Holding detail (iteration 10), read by TalkBack as one button,
+ * every figure in full.
  */
 @Composable
 private fun HoldingRow(
@@ -377,22 +524,39 @@ private fun HoldingRow(
         horizontalArrangement = Arrangement.spacedBy(tokenDp("spaceInset")),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // CR6 (43): the value and figures stay at the right edge, beside the ticker or under it (C26).
-        StartEndRow(
+        // CR14 (52 step 5; view 3): three columns under the headings; at a font too large for them the two figure columns
+        // go under the ticker at the right edge, as CR6's C26 rows did (HoldingColumns).
+        HoldingColumns(
             modifier = Modifier.weight(1f),
-            start = {
+            ticker = {
                 Column {
                     Text(text = holding.ticker, style = typeStyle("sectionHeading"), color = colors.text)
                     Text(text = shares, style = typeStyle("small"), color = colors.textSecondary)
                 }
             },
-            end = { HoldingFigures(holding) },
+            day = { holding.day?.let { DayFigures(it) } },
+            value = { HoldingFigures(holding) },
         )
         AtsIcon(LucideIcon.CHEVRON_RIGHT, tint = colors.iconChevron, size = tokenDp("fieldMarkSize"))
     }
 }
 
-/** The right part of a holding: its value, its gain/loss or "no price, at cost", the 1-day line, "stale, as of". */
+/**
+ * CR14 (52 step 5; view 3; AC-83): the 1-day column: the dollar figure in 16 over its percentage in 14 in brackets, both
+ * colored by the dollar figure's sign (section 6), as the gain/loss under the value; no percentage at a start of $0.00.
+ */
+@Composable
+private fun DayFigures(day: DayLineModel) {
+    val color = gainLossColor(daySign(day))
+    Column(horizontalAlignment = Alignment.End) {
+        Text(text = day.text, style = typeStyle("body"), color = color, textAlign = TextAlign.End)
+        day.percent?.let {
+            Text(text = stringResource(R.string.holdings_day_percent, it), style = typeStyle("small"), color = color, textAlign = TextAlign.End)
+        }
+    }
+}
+
+/** The value column: its value, its gain/loss or "no price, at cost", and "stale, as of" (the 1-day has its own column). */
 @Composable
 private fun HoldingFigures(holding: PortfolioHoldingRowModel) {
     val colors = AtsTheme.colors
@@ -418,8 +582,6 @@ private fun HoldingFigures(holding: PortfolioHoldingRowModel) {
                     )
             }
         }
-        // CR5 (41), wireframe 03 marker 5: the 1-day line under the gain/loss.
-        holding.day?.let { DayRowText(it) }
         holding.staleAsOf?.let {
             Text(
                 text = stringResource(R.string.holding_row_stale, it),
