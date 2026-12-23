@@ -218,6 +218,17 @@ class HoldingsSortTalkBackTest {
         assertTrue("The menu's check: ${composeRule.drawnIcons()}", composeRule.drawnIcons().any { it.first == "check" })
     }
 
+    // 52 step 10, Deploy finding L2: with another order in force (no arrow), "Ticker" starts where the rows' tickers start,
+    // the row's inset in from the card's edge, not at the end of its 48-wide cell.
+    @Test
+    fun theTickerHeading_startsAtTheTickers_withoutItsArrow() {
+        show(ac83State(Screen.PORTFOLIO, HoldingsOrder(HoldingsSortKey.DAY_VALUE, reversed = false)))
+        val heading = composeRule.onNode(hasText(string(R.string.holdings_column_ticker)), useUnmergedTree = true).fetchSemanticsNode()
+        val row = composeRule.onNode(startsWith("AAPL, ")).fetchSemanticsNode()
+        val inset = with(composeRule.density) { tokenDp("spaceInset").toPx() }
+        assertEquals("\"Ticker\"'s left edge, px", row.positionInRoot.x + inset, heading.positionInRoot.x, 1.5f)
+    }
+
     // 52 step 9, decision 3 (your B at the phone check; wireframe 03 frame C): the sort menu's choices in the column
     // heads' Asap Condensed 14 medium, the menu narrower than the design system's menu width, each choice at least 48 tall.
     @Test

@@ -240,7 +240,10 @@ private fun HoldingsHeading(
             // One node for TalkBack, which reads the content description in place of the name; the name's text stays in
             // the tree for the look's screen test (HoldingsDesignTest).
             .semantics(mergeDescendants = true) { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(tokenDp("cardGap"), Alignment.End),
+        // The ticker's name at the start, over the tickers; the figure columns' at the end, over their figures (52 step 10,
+        // Deploy finding L2: "Ticker" alone is narrower than the 48-wide cell).
+        horizontalArrangement =
+        Arrangement.spacedBy(tokenDp("cardGap"), if (heading.column == HoldingsColumn.TICKER) Alignment.Start else Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = stringResource(columnLabel(heading.column)), style = typeStyle("columnHead"), color = colors.textSecondary)
