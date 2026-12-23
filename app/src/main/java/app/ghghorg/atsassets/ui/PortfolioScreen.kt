@@ -116,6 +116,8 @@ fun PortfolioScreen(
                 onDismiss = actions.onCloseSortMenu,
                 title = stringResource(if (sortMenu.column == HoldingsColumn.DAY) R.string.holdings_day_menu else R.string.holdings_value_menu),
                 anchor = bounds?.let { IntOffset((it.right - origin.x).roundToInt(), (it.bottom - origin.y).roundToInt()) },
+                // 52 step 9, decision 3 (your B): in the headings' condensed style, only as wide as the choices.
+                compact = true,
             )
         }
         // The catalog's menu inside the window, over a scrim, under ⋮ (drawing 03 frame C, D-34). No DropdownMenu or

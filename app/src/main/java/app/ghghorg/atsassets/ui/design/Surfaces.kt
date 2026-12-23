@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -314,7 +315,9 @@ internal class AtsMenuItem(
  * A menu inside the window, at the top end of the screen, over a scrim that closes it (D-34). [title], when given, is
  * the pane title TalkBack announces as the menu opens (the ⋮ menu's "Portfolio menu"), on the menu's own node. CR14 (52
  * step 5): with [anchor], the menu's top end sits at that point of the scrim (under a heading, wireframe 03 frame C),
- * moved in as far as needed to stay inside it.
+ * moved in as far as needed to stay inside it. CR14 (52 step 9, decision 3, your B at the phone check): [compact] sets
+ * the items in the column heads' style (Asap Condensed 14 medium, `columnHead`) and makes the menu only as wide as its
+ * widest item, as wireframe 03 frame C; each item stays at least 48 tall. The ⋮ menu keeps the design system's menu.
  */
 @Composable
 internal fun AtsMenu(
@@ -322,14 +325,16 @@ internal fun AtsMenu(
     onDismiss: () -> Unit,
     title: String? = null,
     anchor: IntOffset? = null,
+    compact: Boolean = false,
 ) {
     val colors = AtsTheme.colors
     val shape = RoundedCornerShape(tokenDp("radiusDefault"))
+    val itemStyle = typeStyle(if (compact) "columnHead" else "body")
     AtsScrim(onDismiss) {
         Column(
             modifier = Modifier
                 .then(if (anchor == null) Modifier.align(Alignment.TopEnd).padding(tokenDp("spaceMargin")) else Modifier.placedAt(anchor))
-                .width(tokenDp("layerMenuWidth"))
+                .then(if (compact) Modifier.width(IntrinsicSize.Max) else Modifier.width(tokenDp("layerMenuWidth")))
                 // A node of its own: the scrim is a click target that merges its children, and a pane title cannot be
                 // merged into it (run 46098085734: "merge function called on unmergeable property PaneTitle"). The items
                 // stay buttons of their own.
@@ -351,7 +356,7 @@ internal fun AtsMenu(
                     horizontalArrangement = Arrangement.spacedBy(tokenDp("rowControlGap")),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(item.text, style = typeStyle("body"), color = colors.text, modifier = Modifier.weight(1f))
+                    Text(item.text, style = itemStyle, color = colors.text, modifier = Modifier.weight(1f))
                     if (checked == true) AtsIcon(LucideIcon.CHECK, tint = colors.text, size = tokenDp("fieldMarkSize"))
                 }
             }

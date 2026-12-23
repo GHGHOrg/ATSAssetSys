@@ -23,6 +23,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,6 +57,7 @@ import app.ghghorg.atsassets.ui.SpokenFigure
 import app.ghghorg.atsassets.ui.theme.ATSAssetSystemTheme
 import app.ghghorg.atsassets.ui.theme.Asap
 import app.ghghorg.atsassets.ui.theme.AsapCondensed
+import app.ghghorg.atsassets.ui.theme.tokenDp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -214,6 +216,25 @@ class HoldingsSortTalkBackTest {
         composeRule.waitForIdle()
         assertEquals(listOf(HoldingsSortKey.GAIN_VALUE), chosen)
         assertTrue("The menu's check: ${composeRule.drawnIcons()}", composeRule.drawnIcons().any { it.first == "check" })
+    }
+
+    // 52 step 9, decision 3 (your B at the phone check; wireframe 03 frame C): the sort menu's choices in the column
+    // heads' Asap Condensed 14 medium, the menu narrower than the design system's menu width, each choice at least 48 tall.
+    @Test
+    fun theSortMenu_isCompact_inTheHeadingsStyle() {
+        show(ac83State(Screen.PORTFOLIO, menu = HoldingsColumn.VALUE))
+        val choices = listOf(R.string.holdings_sort_market_value, R.string.holdings_sort_gain_percent, R.string.holdings_sort_gain_value)
+        val menuWidth = with(composeRule.density) { tokenDp("layerMenuWidth").toPx() }
+        val touch = with(composeRule.density) { tokenDp("spaceTouch").toPx() }
+        for (id in choices) {
+            val style = composeRule.onNode(hasText(string(id)), useUnmergedTree = true).laidOutStyle()
+            assertEquals(string(id), AsapCondensed, style.fontFamily)
+            assertEquals(string(id), 14.sp, style.fontSize)
+            assertEquals(string(id), FontWeight.W500, style.fontWeight)
+            val item = composeRule.onNode(hasText(string(id)) and hasClickAction()).fetchSemanticsNode()
+            assertTrue("${string(id)}: ${item.size.width} px, the menu width ${menuWidth.toInt()} px", item.size.width < menuWidth)
+            assertTrue("${string(id)}: ${item.size.height} px, at least ${touch.toInt()} px", item.size.height >= touch - 0.5f)
+        }
     }
 }
 
