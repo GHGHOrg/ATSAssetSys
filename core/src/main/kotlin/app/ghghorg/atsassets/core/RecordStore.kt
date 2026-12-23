@@ -184,6 +184,15 @@ interface RecordStore {
     /** Saves the history key, or clears it with null; the other settings are kept. */
     suspend fun saveHistoryKey(key: String?)
 
+    /**
+     * CR14 (52; section 3, C39): the holdings sort order, app state like the last-backup moment: [HoldingsOrder.DEFAULT]
+     * when none is kept, after a restore (section 8, step 7) and for a kept text that names no order. Not in the backup.
+     */
+    suspend fun loadHoldingsOrder(): HoldingsOrder
+
+    /** Keeps [order] in place of the one before; the settings and the backup state are kept. */
+    suspend fun saveHoldingsOrder(order: HoldingsOrder)
+
     /** CR13 (51; section 7, Price history): every kept daily close, by ticker, then date. */
     suspend fun loadCloses(): List<DailyClose>
 

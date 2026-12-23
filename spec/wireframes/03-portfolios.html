@@ -38,6 +38,12 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 .dash{border:1px dashed var(--border-stronger);border-radius:8px;padding:8px 10px;position:relative}
 .two{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .r{text-align:right}
+.c3{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;align-items:start;padding:3px 0}
+.c3 p{margin:0}
+.sh{font-size:12px;color:var(--text-2);font-weight:500}
+.menu{border:1px solid var(--border-strong);border-radius:8px;background:var(--surface-2);padding:2px 10px;font-size:12px}
+.menu p{margin:0;padding:6px 0;font-size:12px;display:flex;justify-content:space-between;gap:16px}
+.menu p+p{border-top:1px solid var(--border)}
 .btn{border:1px solid var(--border-strong);border-radius:8px;padding:4px 10px;font-size:12px;background:var(--surface-2);display:inline-block}
 .bar span:nth-child(3){background:var(--accent-bg);color:var(--accent-text);font-weight:500}
 .bar span:last-child{background:none;color:inherit;font-weight:400}
@@ -46,7 +52,7 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <body>
 <main>
 <h1>Wireframe 3: Portfolios and holdings (view 3)</h1>
-<p class="note">Status: approved; CR5 changes (markers 1, 4 and 5) approved 2026-11-24; CR6 changes (markers 1, 4 and 5) approved 2026-11-26. Companion to spec.md section 6, view 3. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Figures are Example A at an AAPL price of $160; the 1-day figures (CR5) assume a previous close of $158 (8 × $2.00 = +$16.00; ÷ $1,264.00 = +1.27%). Every 1-day figure shows dollars and percent: the day's gain over the day's starting value (value − day gain), 2 decimals (4.8). Every unrealized gain/loss (CR6) shows its percentage over cost in brackets, 2 decimals: +$80.00 ÷ $1,200.00 = +6.67%.</p>
+<p class="note">Status: approved; CR5 changes (markers 1, 4 and 5) approved 2026-11-24; CR6 changes (markers 1, 4 and 5) approved 2026-11-26. CR14 changes (marker 4: the 1-day line in body size; marker 5: three columns; markers 8 and 9, frame C: sorting) approved 2026-12-23. Companion to spec.md section 6, view 3. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Figures are Example A at an AAPL price of $160; the 1-day figures (CR5) assume a previous close of $158 (8 × $2.00 = +$16.00; ÷ $1,264.00 = +1.27%). Every 1-day figure shows dollars and percent: the day's gain over the day's starting value (value − day gain), 2 decimals (4.8). Every unrealized gain/loss (CR6) shows its percentage over cost in brackets, 2 decimals: +$80.00 ÷ $1,200.00 = +6.67%.</p>
 <div class="pair">
 <div>
 <p class="cap">Frame A: Portfolios tab</p>
@@ -75,17 +81,20 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <p class="big">$1,280.00</p>
 <p class="row" style="margin-top:4px"><span>Cost</span><span>$1,200.00</span></p>
 <p class="row"><span>Unrealized gain/loss</span><span class="good">+$80.00 (+6.67%)</span></p>
-<p class="row" style="font-size:12px;padding-left:16px"><span>1-day gain/loss</span><span class="good">+$16.00 (+1.27%)</span></p>
+<p class="row" style="padding-left:16px"><span>1-day gain/loss</span><span class="good">+$16.00 (+1.27%)</span></p>
 <p class="lb" style="margin-top:2px">Prices updated 2 min ago</p>
 <p class="lb" style="margin-top:2px">Price refresh failed. Showing last prices.</p></div>
 <div class="bx"><span class="n">5</span>
-<div class="two"><p class="hd">Holdings</p><p class="lb">Unrealized gain/loss</p></div>
-<div class="two"><div><p style="font-size:13px;font-weight:500;margin:0">AAPL</p><p class="lb">8 shares</p></div>
-<div class="r"><p style="font-size:13px;margin:0">$1,280.00</p><p class="lb good">+$80.00 (+6.67%) &nbsp;&gt;</p><p class="lb">1-day <span class="good">+$16.00 (+1.27%)</span>&nbsp;&nbsp;&nbsp;</p></div></div></div>
+<p class="hd">Holdings</p>
+<div class="c3" style="border-bottom:1px solid var(--border)"><p class="sh">Ticker &#8593;</p><p class="sh r">1-day</p><p class="sh r">Value</p></div>
+<div class="c3"><div><p style="font-size:13px;font-weight:500">AAPL</p><p class="lb">8 shares</p></div>
+<div class="r"><p class="good" style="font-size:13px">+$16.00</p><p class="lb good">(+1.27%)</p></div>
+<div class="r"><p style="font-size:13px">$1,280.00 &nbsp;&gt;</p><p class="lb good">+$80.00 (+6.67%)&nbsp;&nbsp;&nbsp;</p></div></div></div>
 <div class="dash"><span class="n">6</span>
 <p class="lb" style="margin:0 0 4px">Format only, not in Example A:</p>
-<div class="two"><div><p style="font-size:13px;font-weight:500;margin:0">XYZ</p><p class="lb">5 shares</p></div>
-<div class="r"><p style="font-size:13px;margin:0">$500.00</p><p class="lb">no price, at cost</p></div></div></div>
+<div class="c3"><div><p style="font-size:13px;font-weight:500">XYZ</p><p class="lb">5 shares</p></div>
+<div class="r"><p class="lb">&nbsp;</p></div>
+<div class="r"><p style="font-size:13px">$500.00 &nbsp;&gt;</p><p class="lb">no price, at cost&nbsp;&nbsp;&nbsp;</p></div></div></div>
 <div class="bx"><span class="n">7</span>
 <p class="row"><span>Allocation</span><span>&gt;</span></p>
 <p class="row"><span>Transaction history</span><span>&gt;</span></p>
@@ -93,16 +102,39 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <div style="text-align:right"><span class="btn" style="font-weight:500">Buy/Sell</span></div>
 <div class="bar"><span>More</span><span>Cash</span><span>Portfolios</span><span>Overall</span></div>
 </div></div>
+<div>
+<p class="cap">Frame C (CR14): sorting, with AC-83's holdings (MSFT and ZETA added to Portfolio P)</p>
+<div class="ph" style="min-height:0">
+<div class="bx"><span class="n">8</span>
+<p class="hd">Holdings</p>
+<div class="c3" style="border-bottom:1px solid var(--border)"><p class="sh">Ticker</p><p class="sh r">1-day</p><p class="sh r">Value &#8595;</p></div>
+<div class="menu" style="margin:4px 0 4px auto;width:max-content;min-width:96px"><p><span>Market value</span><span>&#10003;</span></p><p><span>Gain/loss %</span><span></span></p><p><span>Gain/loss $</span><span></span></p></div>
+<div class="c3"><div><p style="font-size:13px;font-weight:500">AAPL</p><p class="lb">8 shares</p></div>
+<div class="r"><p class="good" style="font-size:13px">+$16.00</p><p class="lb good">(+1.27%)</p></div>
+<div class="r"><p style="font-size:13px">$1,280.00</p><p class="lb good">+$80.00 (+6.67%)</p></div></div>
+<div class="c3"><div><p style="font-size:13px;font-weight:500">MSFT</p><p class="lb">2 shares</p></div>
+<div class="r"><p style="font-size:13px;color:#b3261e">&minus;$20.00</p><p class="lb" style="color:#b3261e">(&minus;2.44%)</p></div>
+<div class="r"><p style="font-size:13px">$800.00</p><p class="lb good">+$100.00 (+14.29%)</p></div></div>
+<div class="c3"><div><p style="font-size:13px;font-weight:500">ZETA</p><p class="lb">5 shares</p></div>
+<div class="r"><p class="lb">&nbsp;</p></div>
+<div class="r"><p style="font-size:13px">$500.00</p><p class="lb">no price, at cost</p></div></div></div>
+<div class="bx"><span class="n">9</span>
+<p class="lb" style="margin:0 0 4px">The 1-day heading's menu (by value in force, largest first):</p>
+<div class="c3" style="border-bottom:1px solid var(--border)"><p class="sh">Ticker</p><p class="sh r">1-day &#8595;</p><p class="sh r">Value</p></div>
+<div class="menu" style="margin:4px auto 0 18%;width:max-content;min-width:96px"><p><span>By %</span><span></span></p><p><span>By value</span><span>&#10003;</span></p></div></div>
+</div></div>
 </div>
 <h2>Markers</h2>
 <ol>
 <li>Portfolio row, in the order the portfolios were created. Name, number of holdings, value, and gain/loss (green with a plus sign for a gain, red with a minus sign for a loss, no color at zero). The number of holdings is the number of rows in that portfolio's holdings list: a fully sold holding that is not hidden counts, and a hidden one does not (marker 5, 4.4). A portfolio whose only holding is fully sold and not hidden shows 1 holding and $0.00. CR5: under the gain/loss, the portfolio's 1-day gain/loss (4.8), left out when it has none (the "Retirement" row). CR6: the gain/loss carries its percentage over cost in brackets (4.8); none for a cost of $0.00 (the "Retirement" row). Where the two do not fit on one line, the percentage moves to the line under the dollar figure (C26). Tapping a row opens the portfolio screen. The "Retirement" row is illustrative only. One quiet line shows under the list only when a price refresh failed, with no pop-up (section 6, error states).</li>
 <li>New portfolio button. It opens the create dialog drawn in wireframe 10d. A name is refused if it has fewer than 3 characters, has no letter, or matches another portfolio's name, ignoring case and spaces (4.7). Before the opening balance exists, the button shows "Set the opening balance first" instead of the dialog (4.2). With no portfolio, the tab says "No portfolios yet" with a Create a portfolio button.</li>
 <li>Menu with Rename and Delete. Their dialogs (rename, delete with summary and typed confirmation, and the blocked message, 4.7) are drawn in wireframe 10d.</li>
-<li>Summary: portfolio value, cost and "Unrealized gain/loss" (4.8) with its percentage (CR6; a "no price" holding such as marker 6's is left out of it, its cost as well, so P stays at +6.67%), CR5: the 1-day gain/loss (4.8; indented and in a smaller font, as on Overall), and the price age line, which is the age of the oldest price used in this portfolio. One quiet line under it shows only when a refresh failed, with no pop-up.</li>
-<li>Holdings list with the heading "Unrealized gain/loss" over its right column: ticker, shares, value, and the unrealized gain/loss since purchase with its percentage (CR6; none for "no price" or a fully sold holding, C26 when it does not fit), with the 1-day gain/loss under it (CR5, 4.8; left out for a holding with none, such as "no price" in marker 6 or a fully sold one). A fully sold holding that is not hidden stays in the list at 0 shares (4.4). Tapping a row opens Holding detail.</li>
+<li>Summary: portfolio value, cost and "Unrealized gain/loss" (4.8) with its percentage (CR6; a "no price" holding such as marker 6's is left out of it, its cost as well, so P stays at +6.67%), CR5: the 1-day gain/loss (4.8; indented, in body size since CR14 as on Overall; smaller before), and the price age line, which is the age of the oldest price used in this portfolio. One quiet line under it shows only when a refresh failed, with no pop-up.</li>
+<li>Holdings list in three columns since CR14, each under its heading: the ticker with its shares under it; the 1-day gain/loss in dollars with its percentage under it (CR5, 4.8; empty for a holding with none, such as "no price" in marker 6 or a fully sold one); and the value with the unrealized gain/loss since purchase and its percentage under it (CR6; none for "no price" or a fully sold holding, C26 when it does not fit). Before CR14 the list had one heading, "Unrealized gain/loss", over its right column, and the 1-day line sat under the gain/loss. The list opens in ticker order, A to Z, until another order is chosen (marker 8); the heading in force shows its arrow, here the ticker's up arrow for A to Z. A fully sold holding that is not hidden stays in the list at 0 shares (4.4). Tapping a row opens Holding detail.</li>
 <li>Flags (format only): a stale price shows "stale" with its age; a holding with no price shows "no price, at cost" and no gain/loss (4.8).</li>
 <li>Links to Allocation (it opens on this portfolio), Transaction history and Hidden holdings. Hidden holdings is always listed; with none hidden its screen shows one plain line.</li>
+<li>Sorting (CR14). Tapping the ticker heading sorts A to Z and again Z to A. Tapping the third heading opens this menu inside the app's window (as the ⋮ menu): Market value, Gain/loss %, Gain/loss $; the choice in force carries a check, and choosing it again reverses the direction. A figure's order starts largest first: here market value, so AAPL ($1,280.00), MSFT ($800.00), then ZETA, which has no price and so no market value, and comes last in either direction. Equal figures follow ticker order. The order holds for every portfolio and is kept on the phone (app state, not in the backup; a restore resets it to ticker order). TalkBack reads the heading as a button with the order in force, for example "Value, sorted by market value, largest first". Placeholder wording (D9).</li>
+<li>The 1-day heading's menu: By %, By value, with the same rules. By value, largest first, gives AAPL (+$16.00), MSFT (−$20.00), then ZETA (no 1-day figure, last in either direction); reversed, MSFT, AAPL, then ZETA.</li>
 </ol>
 <p class="note">The gain/loss on this screen is the unrealized figure, counted since purchase. Realized gains are separate (view 5) and dividends are not included. The 1-day gain/loss (CR5) is the change since the previous close, a separate figure (4.8).</p>
 </main>

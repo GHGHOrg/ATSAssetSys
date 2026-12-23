@@ -104,6 +104,8 @@ class RestoreRowsTest {
         assertNull(settings.backupUnfinished)
         // CR13 (51 step 10; section 8, step 7): no history key either; it is entered again after a restore.
         assertNull(settings.historyKey)
+        // CR14 (52 step 2; section 8, step 7): no holdings sort order, so the list is in ticker order, A to Z, again.
+        assertNull(settings.holdingsOrder)
     }
 
     // CR13 (51 step 10; section 8, step 7): the file's closes replace the kept ones, each exact as in the file.

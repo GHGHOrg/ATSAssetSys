@@ -11,6 +11,8 @@ import app.ghghorg.atsassets.core.CashEntry
 import app.ghghorg.atsassets.core.CashType
 import app.ghghorg.atsassets.core.ClassLists
 import app.ghghorg.atsassets.core.DailyClose
+import app.ghghorg.atsassets.core.HoldingsOrder
+import app.ghghorg.atsassets.core.HoldingsSortKey
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Portfolio
 import app.ghghorg.atsassets.core.Tab
@@ -138,6 +140,22 @@ class BackupFlowTest {
         assertTrue(target.text!!.contains("format,,,,,,,,,,,,,,,,,2,\n"))
         assertTrue(target.text!!.contains("close,,,2026-01-02,AAPL,,,,,,,,,,,,,105,\n"))
         assertTrue(target.text!!.contains("close,,,2026-01-05,AAPL,,,,,,,,,,,,,106.25,\n"))
+    }
+
+    // CR14 (52 step 2; section 3; C39): the holdings sort order is app state, not a setting: the file is the same with
+    // or without a kept order, and no line carries it (the format stays 2).
+    @Test
+    fun theFile_carriesNoHoldingsOrder() {
+        val store = store()
+        store.storedHoldingsOrder = HoldingsOrder(HoldingsSortKey.GAIN_VALUE, reversed = true)
+        val vm = onBackup(store)
+        val target = FakeTarget()
+        vm.beginBackup()
+        vm.onBackupPlace(target)
+        assertEquals(fileOf(store), target.text)
+        assertTrue(target.text!!.contains("format,,,,,,,,,,,,,,,,,2,\n"))
+        assertFalse(target.text!!.contains("gain_value"))
+        assertFalse(target.text!!.contains("holdings"))
     }
 
     @Test

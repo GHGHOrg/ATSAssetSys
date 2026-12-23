@@ -8,12 +8,12 @@ and a wireframe differ in look.
 
 | # | File | Screen | Status |
 |---|------|--------|--------|
-| 1 | 01-overall.html | Overall (view 1), with the empty state | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26; CR13 changes (unrealized line, Sector first) approved 2026-12-18 |
-| 2 | 02-net-worth.html | Net Worth (Total) (view 2) | Approved (CR5 changes approved 2026-11-24); CR13 changes (unrealized line, net worth over time, month-end list) approved 2026-12-18 |
-| 3 | 03-portfolios.html | Portfolios and holdings (view 3) | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26 |
+| 1 | 01-overall.html | Overall (view 1), with the empty state | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26; CR13 changes (unrealized line, Sector first) approved 2026-12-18; CR14 changes (portfolios before the allocation, larger 1-day line) approved 2026-12-23 |
+| 2 | 02-net-worth.html | Net Worth (Total) (view 2) | Approved (CR5 changes approved 2026-11-24); CR13 changes (unrealized line, net worth over time, month-end list) approved 2026-12-18; CR14 changes (composition before the chart, Month-end collapsible, larger 1-day line) approved 2026-12-23 |
+| 3 | 03-portfolios.html | Portfolios and holdings (view 3) | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26; CR14 changes (three sortable columns, larger 1-day line) approved 2026-12-23 |
 | 4 | 04-allocation.html | Allocation, one portfolio (view 4) | Approved |
 | 5 | 05-realized-gains.html | Realized gains (view 5) | Approved |
-| 6 | 06-holding-detail.html | Holding detail (view 6) | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26 |
+| 6 | 06-holding-detail.html | Holding detail (view 6) | Approved (CR5 changes approved 2026-11-24); CR6 changes approved 2026-11-26; CR14 change (larger 1-day line) approved 2026-12-23 |
 | 7 | 07-cash.html | Cash account (view 7) | Approved; CR7 change (disabled state) approved 2026-11-27 |
 | 8 | 08-transaction-history.html | Transaction history (view 8) | Approved |
 | 9 | 09-hidden-holdings.html | Hidden holdings (view 9) | Approved |

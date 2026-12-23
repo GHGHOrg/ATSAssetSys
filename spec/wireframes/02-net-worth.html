@@ -40,7 +40,7 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <body>
 <main>
 <h1>Wireframe 2: Net Worth (Total) (view 2)</h1>
-<p class="note">Status: approved; CR5 changes (markers 1 and 6: the net worth card shared with Overall, wireframe 1 marker 2) approved 2026-11-24. CR13 changes (marker 1: the unrealized line; markers 7 to 9: net worth over time and the month-end list; frames C and D) approved 2026-12-18 (the chart is moved by gestures only, with no buttons). The 1-day figure assumes a previous close of $158 (+$16.00, +1.27%). Companion to spec.md section 6, view 2. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Figures are Example A at an AAPL price of $160 (CR13: dated 2026, with the closes of AC-75), except frame C and frame D, whose figures are placeholders. One scrolling screen, drawn as two frames, plus the $0.00 case and the chart's other states (frame D).</p>
+<p class="note">Status: approved; CR5 changes (markers 1 and 6: the net worth card shared with Overall, wireframe 1 marker 2) approved 2026-11-24. CR13 changes (marker 1: the unrealized line; markers 7 to 9: net worth over time and the month-end list; frames C and D) approved 2026-12-18 (the chart is moved by gestures only, with no buttons). CR14 changes (marker 1: the 1-day line in body size; markers 2 and 7: the composition before the chart; marker 8: Month-end collapsible, collapsed here and expanded in frame D) approved 2026-12-23. The 1-day figure assumes a previous close of $158 (+$16.00, +1.27%). Companion to spec.md section 6, view 2. All wording is placeholder (D9, decided in Build). Colors are placeholders; the real ones are chosen in Build for both themes. Index of all wireframes: README.md in this folder. Figures are Example A at an AAPL price of $160 (CR13: dated 2026, with the closes of AC-75), except frame C and frame D, whose figures are placeholders. One scrolling screen, drawn as two frames, plus the $0.00 case and the chart's other states (frame D).</p>
 <div class="pair">
 <div>
 <p class="cap">Top of the screen</p>
@@ -51,9 +51,14 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <p class="big">$10,880.00</p>
 <p class="row" style="margin-top:4px"><span>Investments</span><span>$1,280.00</span></p>
 <p class="row"><span>Unrealized gain/loss</span><span class="good">+$80.00 (+6.67%)</span></p>
-<p class="row" style="font-size:12px;padding-left:16px"><span>1-day gain/loss</span><span class="good">+$16.00 (+1.27%)</span></p>
+<p class="row" style="padding-left:16px"><span>1-day gain/loss</span><span class="good">+$16.00 (+1.27%)</span></p>
 <p class="lb" style="margin-top:2px">Prices updated 2 min ago</p>
 <p class="lb" style="margin-top:2px">Price refresh failed. Showing last prices.</p></div>
+<div class="bx"><span class="n">2</span>
+<p class="hd">Composition</p>
+<p class="row"><span>Cash</span><span>$9,600.00</span></p>
+<p class="row"><span>Portfolio P</span><span>$1,280.00</span></p>
+<p class="row tot"><span>Net worth</span><span>$10,880.00</span></p></div>
 <div class="bx"><span class="n">7</span>
 <p class="hd">Net worth over time</p>
 <svg width="100%" viewBox="0 0 300 150" role="img" aria-label="Net worth from Jan 1 to Mar 3: from 10,000 dollars to 10,880 dollars; highest 10,960 dollars, lowest 10,000 dollars">
@@ -72,15 +77,7 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <p class="row" style="font-size:12px"><span>2026-03-01 ET</span><span>$10,960.00</span></p>
 <p class="lb" style="margin-top:4px">Updating past prices…</p></div>
 <div class="bx"><span class="n">8</span>
-<p class="hd">Month-end</p>
-<p class="row"><span>2026-03</span><span>$10,880.00 &nbsp;+$180.00</span></p>
-<p class="row"><span>2026-02</span><span>$10,700.00 &nbsp;+$300.00</span></p>
-<p class="row"><span>2026-01</span><span>$10,400.00</span></p></div>
-<div class="bx"><span class="n">2</span>
-<p class="hd">Composition</p>
-<p class="row"><span>Cash</span><span>$9,600.00</span></p>
-<p class="row"><span>Portfolio P</span><span>$1,280.00</span></p>
-<p class="row tot"><span>Net worth</span><span>$10,880.00</span></p></div>
+<p class="row" style="margin:0"><span class="hd" style="margin:0">Month-end</span><span aria-hidden="true">&#8964;</span></p></div>
 <div class="bx"><span class="n">3</span><p class="hd">By asset type</p>
 <div style="text-align:center"><svg id="d0" width="156" height="156" viewBox="0 0 156 156" role="img" aria-label="By asset type"></svg></div><div id="r0"></div></div>
 <div class="bx"><p class="hd">By portfolio</p>
@@ -129,7 +126,7 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 <p class="lb">Dashed: valued at cost (no past price)</p>
 <p class="lb" style="margin-top:4px">No history key. Past days are valued at cost until you add one in Settings.</p></div>
 <div class="bx">
-<p class="hd">Month-end</p>
+<p class="row" style="margin:0 0 4px"><span class="hd" style="margin:0">Month-end</span><span aria-hidden="true">&#8963;</span></p>
 <p class="row"><span>2026-12</span><span>$10,880.00 &nbsp;−$40.00</span></p>
 <p class="row"><span>2024-11</span><span>$10,350.00 &nbsp;+$20.00</span></p>
 <p class="row mut" style="font-size:12px;justify-content:flex-end;padding:0"><span>valued at cost</span></p></div>
@@ -139,14 +136,14 @@ select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border
 </div>
 <h2>Markers</h2>
 <ol>
-<li>Net worth figure. CR5: the same card as on Overall (one shared card): under net worth, Investments (the sum of all portfolio values, not colored), then (CR13) the unrealized gain/loss of all holdings with its percentage, in body size and colored as a portfolio's (4.8), then the 1-day gain/loss in dollars and percent, indented and smaller, left out when no holding has a day figure (4.8). The line below is the age of the oldest price used in it; a holding valued at cost with "no price" is not counted. While a refresh runs, an "updating" indicator shows on the price part only. A quiet line shows only when a refresh failed, with no pop-up. A back arrow returns to where you came from (Overall or More).</li>
-<li>Composition: a plain list of amounts, cash plus each portfolio's value, adding up to net worth. No donut. It carries the same figures as the By portfolio breakdown, by design.</li>
+<li>Net worth figure. CR5: the same card as on Overall (one shared card): under net worth, Investments (the sum of all portfolio values, not colored), then (CR13) the unrealized gain/loss of all holdings with its percentage, in body size and colored as a portfolio's (4.8), then the 1-day gain/loss in dollars and percent, indented, in body size since CR14 (smaller before), left out when no holding has a day figure (4.8). The line below is the age of the oldest price used in it; a holding valued at cost with "no price" is not counted. While a refresh runs, an "updating" indicator shows on the price part only. A quiet line shows only when a refresh failed, with no pop-up. A back arrow returns to where you came from (Overall or More).</li>
+<li>Composition: a plain list of amounts, cash plus each portfolio's value, adding up to net worth. No donut. It carries the same figures as the By portfolio breakdown, by design. CR14: right under the card, before net worth over time.</li>
 <li>The five allocation breakdowns are stacked in the order of 4.8: by asset type, portfolio, holding, sector, geography. Each has its own donut and rows, with the same rules as Overall: a gap between slices, a percentage on a slice of 5% or more, a row percentage only for a slice under 5%, and a TalkBack label on every row that reads the percentage in full. Cash is its own slice in every breakdown and is never "Unclassified".</li>
 <li>By holding merges the same ticker held in several portfolios into one slice (C12).</li>
 <li>By sector and by geography show an "Unclassified" slice for holdings with no value (C14).</li>
-<li>Net worth of $0.00 (before the opening balance exists, or cash withdrawn to 0 with no holdings): the screen shows $0.00 (CR5: with Investments $0.00 and no 1-day line, since no holding has a day figure) and one plain line, with no composition and no donuts or rows, because every share of $0.00 is undefined (4.8). The same rule applies to Allocation and to the allocation summary on Overall. Plain text, read by TalkBack, and meaning never rests on color. Placeholder wording (D9). CR13: the card's unrealized line shows $0.00 with no percentage and no color. Once the opening balance exists, net worth over time (marker 7) still shows at $0.00 (cash withdrawn to 0), between the card and the plain line; it is left out of this frame.</li>
-<li>Net worth over time (CR13; 4.8, view 2): a line chart under the card, one point per day from the opening balance's date to today. It opens on the last 3 months with today at the right edge. It is moved by finger only, with no buttons below it: drag sideways to move along the timeline, pinch to squeeze it (more time in view, down to the whole range) and spread to stretch it (less time in view, down to 1 month). A tap marks a day (the dot and the dotted line) and shows its date with "ET" and its net worth under the chart. Dates along the bottom, amounts on the left. The line is not colored as a gain or loss. A quiet "updating" line shows while past prices are fetched. TalkBack reads the chart as one sentence for the range in view (first and last dates and values, highest and lowest); see the aria-label. Placeholder wording (D9).</li>
-<li>Month-end (CR13): one row per month, newest first: the month, its month-end net worth (the current month: today's), and its change against the month before with a sign and no color, because it includes deposits and withdrawals (C11). The oldest month has no change. TalkBack reads each row in full.</li>
+<li>Net worth of $0.00 (before the opening balance exists, or cash withdrawn to 0 with no holdings): the screen shows $0.00 (CR5: with Investments $0.00 and no 1-day line, since no holding has a day figure) and one plain line, with no composition and no donuts or rows, because every share of $0.00 is undefined (4.8). The same rule applies to Allocation and to the allocation summary on Overall. Plain text, read by TalkBack, and meaning never rests on color. Placeholder wording (D9). CR13: the card's unrealized line shows $0.00 with no percentage and no color. Once the opening balance exists, net worth over time (marker 7) still shows at $0.00 (cash withdrawn to 0), under the plain line, which stands where the composition would (CR14; between the card and the plain line before); it is left out of this frame.</li>
+<li>Net worth over time (CR13; 4.8, view 2): a line chart under the composition (CR14; under the card before), one point per day from the opening balance's date to today. It opens on the last 3 months with today at the right edge. It is moved by finger only, with no buttons below it: drag sideways to move along the timeline, pinch to squeeze it (more time in view, down to the whole range) and spread to stretch it (less time in view, down to 1 month). A tap marks a day (the dot and the dotted line) and shows its date with "ET" and its net worth under the chart. Dates along the bottom, amounts on the left. The line is not colored as a gain or loss. A quiet "updating" line shows while past prices are fetched. TalkBack reads the chart as one sentence for the range in view (first and last dates and values, highest and lowest); see the aria-label. Placeholder wording (D9).</li>
+<li>Month-end (CR13): one row per month, newest first: the month, its month-end net worth (the current month: today's), and its change against the month before with a sign and no color, because it includes deposits and withdrawals (C11). The oldest month has no change. TalkBack reads each row in full. CR14: collapsed each time the screen opens, as drawn here (the heading and its expand chevron only); tapping the heading opens the rows, as in frame D, and tapping it again collapses them. The state is not kept. TalkBack reads the heading as a button, collapsed or expanded. Placeholder wording (D9).</li>
 <li>Days valued at cost (C36): a dashed line in the secondary text color, with a line under the chart saying what the dashes mean; a tapped day shows "valued at cost" too, and so does a month-end row whose value is. Frame D shows the whole range squeezed into view. With no history key, a quiet line says past days are valued at cost until a key is added in Settings (C37).</li>
 </ol>
 </main>

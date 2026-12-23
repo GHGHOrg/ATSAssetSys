@@ -41,8 +41,9 @@ class NetWorthActions(
  * its age line, "Updating prices" and the failed line (marker 1), then the composition (marker 2), or with net worth of
  * $0.00 one plain line (marker 6; decision 4). One scrolling screen; pulling down refreshes the prices (decision 2). Back
  * returns to Overall or More. Under the composition the breakdowns by asset type, portfolio and holding (18), then sector
- * and geography (23b), each under its section heading. CR13 (51 step 12): between the card and the composition, net worth
- * over time and the month-end list (NetWorthChart.kt).
+ * and geography (23b), each under its section heading. CR13 (51 step 12): net worth over time and the month-end list
+ * (NetWorthChart.kt). CR14 (52 step 6; AC-82): the card, the composition (or the $0.00 line), then net worth over time
+ * with Month-end under it, collapsed each time the screen opens, then the breakdowns.
  */
 @Composable
 fun NetWorthScreen(
@@ -69,14 +70,17 @@ fun NetWorthScreen(
                     failedLineHere = true,
                     day = model.day,
                 )
-                // CR13 (51 step 12; markers 7 to 9): net worth over time and the month-end list, whenever the opening
-                // balance exists, also at $0.00.
-                state.netWorthHistory?.let { NetWorthHistorySection(it, actions.chart) }
                 val composition = model.composition
                 if (composition == null) {
                     Text(text = stringResource(R.string.net_worth_zero), style = typeStyle("body"), color = AtsTheme.colors.text)
                 } else {
                     Composition(composition, model)
+                }
+                // CR13 (51 step 12; markers 7 to 9): net worth over time and the month-end list, whenever the opening
+                // balance exists, also at $0.00. CR14 (52 step 6; markers 2, 7 and 8): after the composition, before the
+                // breakdowns.
+                state.netWorthHistory?.let { NetWorthHistorySection(it, actions.chart, state.monthEndOpen) }
+                if (composition != null) {
                     AllocationBy.entries.forEach { by -> state.allocation(by)?.let { BreakdownCard(it) } }
                 }
             }

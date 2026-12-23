@@ -18,6 +18,7 @@ import app.ghghorg.atsassets.core.HiddenHolding
 import app.ghghorg.atsassets.core.HistoryAnswer
 import app.ghghorg.atsassets.core.HistoryRequest
 import app.ghghorg.atsassets.core.HistorySource
+import app.ghghorg.atsassets.core.HoldingsOrder
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
 import app.ghghorg.atsassets.core.ListResult
@@ -1835,6 +1836,8 @@ internal class FakeStore(
         // CR13 (51 step 10): the file's closes replace the kept ones, and the history key is deleted (section 8, step 7).
         storedCloses = records.closes
         storedHistoryKey = null
+        // CR14 (52 step 2; section 8, step 7): the new settings row has no holdings sort order.
+        storedHoldingsOrder = null
     }
 
     override suspend fun saveCashEntries(entries: List<CashEntry>) {
@@ -2115,6 +2118,24 @@ internal class FakeStore(
         saveError?.let { throw it }
         savedHistoryKeys.add(key)
         storedHistoryKey = key
+    }
+
+    // CR14 (52 step 2): the holdings sort order, none from the start (ticker A to Z, as RoomRecordStore reads it); each
+    // save as given. [holdingsOrderSaveError] (52 step 4) fails this save alone.
+    var storedHoldingsOrder: HoldingsOrder? = null
+    val savedHoldingsOrders = mutableListOf<HoldingsOrder>()
+    var holdingsOrderSaveError: Throwable? = null
+
+    override suspend fun loadHoldingsOrder(): HoldingsOrder {
+        loadError?.let { throw it }
+        return storedHoldingsOrder ?: HoldingsOrder.DEFAULT
+    }
+
+    override suspend fun saveHoldingsOrder(order: HoldingsOrder) {
+        gate?.await()
+        (holdingsOrderSaveError ?: saveError)?.let { throw it }
+        savedHoldingsOrders.add(order)
+        storedHoldingsOrder = order
     }
 
     // CR13 (51): the kept closes as the Room store keeps them: a close kept for its ticker and date is never changed;

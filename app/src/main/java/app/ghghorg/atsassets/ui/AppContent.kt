@@ -195,6 +195,10 @@ private fun BarContent(
                 onOpenAllocation = viewModel::openAllocation,
                 onOpenHistory = viewModel::openTransactionHistory,
                 onDelete = viewModel::openDelete,
+                // CR14 (52 step 5): the holdings headings and sort menus.
+                onSortHeading = viewModel::onHoldingsHeading,
+                onChooseSort = viewModel::chooseHoldingsSort,
+                onCloseSortMenu = viewModel::closeHoldingsMenu,
             ),
         )
 
@@ -438,7 +442,14 @@ private fun BarContent(
             NetWorthActions(
                 onBack = viewModel::closeNetWorth,
                 onRefresh = viewModel::onPullToRefresh,
-                chart = ChartActions(onDrag = viewModel::onChartDrag, onZoom = viewModel::onChartZoom, onTap = viewModel::onChartTap),
+                chart =
+                ChartActions(
+                    onDrag = viewModel::onChartDrag,
+                    onZoom = viewModel::onChartZoom,
+                    onTap = viewModel::onChartTap,
+                    // CR14 (52 step 6): Month-end's heading.
+                    onToggleMonthEnd = viewModel::toggleMonthEnd,
+                ),
             ),
         )
 

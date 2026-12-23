@@ -155,16 +155,16 @@ class HoldingsDesignTest {
         assertTrue("Back, ⋮, AAPL's and the three links' chevrons: $drawn", drawn.containsAll(listOf("chevron-left", "ellipsis-vertical")))
         assertTrue("AAPL's and the three links' chevrons: $drawn", drawn.count { it == "chevron-right" } >= 4)
         assertSummaryLeftOf(string(R.string.portfolio_value_label), dark)
-        // The summary card's line has the same words in Asap 16; the column head is the one in Asap Condensed.
-        val labels = composeRule.onAllNodes(hasText(string(R.string.portfolio_unrealized_label)), useUnmergedTree = true)
-        val styles = labels.fetchSemanticsNodes().indices.map { labels[it].laidOutStyle() }
-        val head =
-            checkNotNull(styles.singleOrNull { it.fontFamily == AsapCondensed }) {
-                "One column head in Asap Condensed among ${styles.map { it.fontFamily }}"
-            }
-        assertEquals(14.sp, head.fontSize)
-        assertEquals(FontWeight.W500, head.fontWeight)
-        assertTrue("Column head ${describe(head.color)}", sameColor(head.color, palette(dark).textSecondary, tolerance = 0))
+        // CR14 (52 step 7): the holdings list's three column heads (before CR14 one, "Unrealized gain/loss"), each in Asap
+        // Condensed 14 medium in the secondary text color; the ticker's, in force (A to Z), with Lucide arrow-up.
+        for (id in listOf(R.string.holdings_column_ticker, R.string.holdings_column_day, R.string.holdings_column_value)) {
+            val head = composeRule.onNode(hasText(string(id)), useUnmergedTree = true).laidOutStyle()
+            assertEquals(string(id), AsapCondensed, head.fontFamily)
+            assertEquals(string(id), 14.sp, head.fontSize)
+            assertEquals(string(id), FontWeight.W500, head.fontWeight)
+            assertTrue("Column head ${string(id)} ${describe(head.color)}", sameColor(head.color, palette(dark).textSecondary, tolerance = 0))
+        }
+        assertEquals("One sort arrow: $drawn", listOf("arrow-up"), drawn.filter { it.startsWith("arrow-") })
     }
 
     @Test

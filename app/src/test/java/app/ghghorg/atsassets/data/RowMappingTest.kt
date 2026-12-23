@@ -9,6 +9,8 @@ import app.ghghorg.atsassets.core.ClassOverride
 import app.ghghorg.atsassets.core.DailyClose
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.HiddenHolding
+import app.ghghorg.atsassets.core.HoldingsOrder
+import app.ghghorg.atsassets.core.HoldingsSortKey
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Price
 import app.ghghorg.atsassets.core.RememberedText
@@ -769,6 +771,36 @@ class RowMappingTest {
             val row = SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, historyKey = text)
             val thrown = assertThrows(UnreadableDataException::class.java) { row.toHistoryKey() }
             assertEquals("A stored setting could not be read.", thrown.message)
+        }
+    }
+
+    // CR14 (52 step 2; section 3; C39): the holdings sort order is app state in the settings row, ticker A to Z while
+    // there is none, kept as its text, and the other columns' saves keep it.
+    @Test
+    fun noSettingsRow_orNoOrderInIt_isTickerAToZ() {
+        val none: SettingsRow? = null
+        assertEquals(HoldingsOrder.DEFAULT, none.toHoldingsOrder())
+        assertEquals(HoldingsOrder.DEFAULT, SettingsRow(autoLock = AutoLock.IDLE_1_MIN.name, priceKey = "abc123").toHoldingsOrder())
+    }
+
+    @Test
+    fun aHoldingsOrder_isStoredAsItsText_andReadBack_andTheOtherSavesKeepIt() {
+        val order = HoldingsOrder(HoldingsSortKey.DAY_PERCENT, reversed = true)
+        val row = null.withHoldingsOrder(order)
+        assertEquals(SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, holdingsOrder = "day_percent:reversed"), row)
+        assertEquals(order, row.toHoldingsOrder())
+        val all = row.withPriceKey("abc123").withHistoryKey("m4ss1veK3y7Q2X").withTabOrder("overall;more;cash;portfolios")
+        assertEquals(order, all.withAutoLock(AutoLock.IDLE_1_MIN.name).withBackupStarted().withBackupEnded(1_700_000_000_000L).toHoldingsOrder())
+        // Saving the order keeps every other column.
+        val market = HoldingsOrder(HoldingsSortKey.MARKET_VALUE, reversed = false)
+        assertEquals(all.copy(holdingsOrder = "market_value"), all.withHoldingsOrder(market))
+    }
+
+    // A damaged value only arranges a list, so it reads as ticker A to Z rather than stopping the app (52 section 4).
+    @Test
+    fun aStoredOrderThatCannotBeRead_isTickerAToZ_notUnreadableData() {
+        for (text in listOf("", "price", "ticker:sideways")) {
+            assertEquals(text, HoldingsOrder.DEFAULT, SettingsRow(autoLock = AutoLock.EVERY_LEAVE.name, holdingsOrder = text).toHoldingsOrder())
         }
     }
 

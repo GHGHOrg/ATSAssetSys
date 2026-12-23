@@ -901,4 +901,35 @@
     <string name="gain_spoken">%1$s dollars, %2$s percent</string>
     <string name="gain_spoken_no_percent">%1$s dollars</string>
     <string name="spoken_label_dollars_percent">%1$s, %2$s dollars, %3$s percent</string>
+    <!-- Iteration 52 (CR14): the holdings list's headings, its sort menus and their TalkBack texts (view 3; D9, proposed in
+         step 5, approved on the phone in step 9). -->
+    <string name="holdings_column_ticker">Ticker</string>
+    <string name="holdings_column_day">1-day</string>
+    <string name="holdings_column_value">Value</string>
+    <string name="holdings_day_percent">(%1$s)</string>
+    <string name="holdings_sort_day_percent">By percent</string>
+    <string name="holdings_sort_day_value">By value</string>
+    <string name="holdings_sort_market_value">Market value</string>
+    <string name="holdings_sort_gain_percent">Gain/loss by percent</string>
+    <string name="holdings_sort_gain_value">Gain/loss by value</string>
+    <string name="holdings_day_menu">Sort by 1-day gain/loss</string>
+    <string name="holdings_value_menu">Sort by value</string>
+    <string name="holdings_heading_ticker_spoken">Ticker</string>
+    <string name="holdings_heading_day_spoken">1-day gain/loss</string>
+    <string name="holdings_heading_value_spoken">Value and gain/loss</string>
+    <string name="holdings_heading_sorted_by">%1$s, sorted by %2$s, %3$s</string>
+    <string name="holdings_heading_sorted">%1$s, sorted %2$s</string>
+    <string name="holdings_sorted_percent">percent</string>
+    <string name="holdings_sorted_value">value</string>
+    <string name="holdings_sorted_market_value">market value</string>
+    <string name="holdings_sorted_gain_percent">gain/loss by percent</string>
+    <string name="holdings_sorted_gain_value">gain/loss by value</string>
+    <string name="holdings_sorted_a_to_z">A to Z</string>
+    <string name="holdings_sorted_z_to_a">Z to A</string>
+    <string name="holdings_sorted_largest_first">largest first</string>
+    <string name="holdings_sorted_smallest_first">smallest first</string>
+    <!-- Iteration 52 (CR14): Month-end's heading as TalkBack reads it, collapsed and expanded (view 2; D9, proposed in step
+         6, approved on the phone in step 9). -->
+    <string name="month_end_collapsed_spoken">Month-end, collapsed</string>
+    <string name="month_end_expanded_spoken">Month-end, expanded</string>
 </resources>

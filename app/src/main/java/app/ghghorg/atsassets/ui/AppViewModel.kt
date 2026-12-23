@@ -44,6 +44,8 @@ import app.ghghorg.atsassets.core.HistoryRow
 import app.ghghorg.atsassets.core.HistorySource
 import app.ghghorg.atsassets.core.Holding
 import app.ghghorg.atsassets.core.Holdings
+import app.ghghorg.atsassets.core.HoldingsOrder
+import app.ghghorg.atsassets.core.HoldingsSortKey
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.KeyCheck
 import app.ghghorg.atsassets.core.ListResult
@@ -105,6 +107,7 @@ import app.ghghorg.atsassets.core.TransactionType
 import app.ghghorg.atsassets.core.Transactions
 import app.ghghorg.atsassets.core.UnreadableDataException
 import app.ghghorg.atsassets.core.Valuation
+import app.ghghorg.atsassets.core.after
 import app.ghghorg.atsassets.prices.CheckRefusal
 import app.ghghorg.atsassets.prices.HistoryRefresh
 import app.ghghorg.atsassets.prices.PriceRefresh
@@ -116,6 +119,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.time.Clock
@@ -695,6 +700,13 @@ data class AppState(
     // place (frame F; DeletionCheck.Blocked or CannotDelete), each drawn in the window.
     val deleteDialog: DeleteDialog? = null,
     val deleteBlocked: DeletionCheck? = null,
+    // CR14 (52 step 4; view 3; section 3): the holdings sort order, one for every portfolio, read from the store at start
+    // and after a restore (which leaves none: ticker A to Z); and the column whose sort menu is open over a portfolio's
+    // screen, drawn in the window, null while none is.
+    val holdingsOrder: HoldingsOrder = HoldingsOrder.DEFAULT,
+    val holdingsMenuColumn: HoldingsColumn? = null,
+    // CR14 (52 step 6; view 2): Month-end's list on Net Worth (Total) is open; collapsed each time the screen opens.
+    val monthEndOpen: Boolean = false,
     // 16a: a price refresh runs (the "updating" indicator), and the last one failed (the quiet refresh-failed line).
     val refreshing: Boolean = false,
     val refreshFailed: Boolean = false,
@@ -1177,7 +1189,16 @@ data class AppState(
         }
 
     /** A portfolio's holding rows as its screen draws them (view 3; CR2, 16a). */
-    fun portfolioHoldingRows(portfolioId: String): List<PortfolioHoldingRowModel> = PortfolioFigures.rows(holdingsOf(portfolioId), KeptFields.prices(instruments), dayChanges)
+    fun portfolioHoldingRows(portfolioId: String): List<PortfolioHoldingRowModel> {
+        val prices = KeptFields.prices(instruments)
+        return PortfolioFigures.rows(holdingsOf(portfolioId), prices, dayChanges, holdingsOrder)
+    }
+
+    /** CR14 (52 step 4): the holdings list's three headings, the one of the order in force marked. */
+    val holdingsHeadings: List<HoldingsHeadingModel> get() = HoldingsSortView.headings(holdingsOrder)
+
+    /** CR14 (52 step 4): the open sort menu with its choices and check; null while none is open. */
+    val holdingsMenu: HoldingsMenuModel? get() = holdingsMenuColumn?.let { HoldingsSortView.menu(it, holdingsOrder) }
 
     /** The derived price per share (4.3), shown as the fields change; null until quantity and total are both valid. */
     val buyPricePerShare: Fraction?
@@ -1531,9 +1552,12 @@ class AppViewModel(
         val closes = opened.loadCloses()
         // 31: the last backup's moment, and whether a backup's write never ended (decision 7).
         val backup = opened.loadBackupState()
+        // CR14 (52 step 4; section 3): the holdings sort order, app state; after a restore none is kept (ticker A to Z).
+        val holdingsOrder = opened.loadHoldingsOrder()
         // 32: and the moment now, against which a backup is due (decision 3).
         mutableState.update {
             it.withKey(priceKey).withHistoryKey(historyKey).copy(
+                holdingsOrder = holdingsOrder,
                 closes = closes,
                 lastBackup = backup.lastBackup,
                 backupInterrupted = backup.unfinished,
@@ -1567,6 +1591,9 @@ class AppViewModel(
         portfolioNeedsOpeningBalance = false,
         portfolioId = null,
         portfolioMenuOpen = false,
+        // CR14 (52 step 4): a sort menu ends with the portfolio's screen; the order stays. Step 6: Month-end collapses.
+        holdingsMenuColumn = null,
+        monthEndOpen = false,
         renameDialog = null,
         // 29: the Delete dialog and the blocked message end with the portfolio's screen.
         deleteDialog = null,
@@ -1798,6 +1825,8 @@ class AppViewModel(
             it.copy(
                 allocationBy = AllocationBy.SECTOR,
                 allocationMenuOpen = false,
+                // CR14 (52 step 4): a holdings sort menu closes too; the order is kept (AC-83).
+                holdingsMenuColumn = null,
                 portfolioChoiceOpen = false,
                 autoLockChoiceOpen = false,
                 screenshotLayerOpen = false,
@@ -2138,7 +2167,7 @@ class AppViewModel(
     fun openPortfolio(id: String) {
         val current = mutableState.value
         if (current.screen != Screen.TABS || current.portfolios.none { it.id == id }) return
-        mutableState.update { it.copy(screen = Screen.PORTFOLIO, portfolioId = id, portfolioMenuOpen = false) }
+        mutableState.update { it.copy(screen = Screen.PORTFOLIO, portfolioId = id, portfolioMenuOpen = false, holdingsMenuColumn = null) }
     }
 
     /**
@@ -2149,8 +2178,15 @@ class AppViewModel(
         val current = mutableState.value
         if (current.screen != Screen.TABS || current.tab !in setOf(Tab.OVERALL, Tab.MORE)) return
         if (current.buySellMenuOpen || current.buyNotice != null || current.portfolioDialog != null || current.allocationMenuOpen) return
-        // CR13 (51 step 12): the chart opens on its opening range, with no day tapped (view 2: not saved).
-        mutableState.update { it.copy(screen = Screen.NET_WORTH, chartView = null, chartTapped = null) }
+        // CR13 (51 step 12): the chart opens on its opening range, with no day tapped (view 2: not saved). CR14 (52 step 6):
+        // and Month-end collapsed.
+        mutableState.update { it.copy(screen = Screen.NET_WORTH, chartView = null, chartTapped = null, monthEndOpen = false) }
+    }
+
+    /** CR14 (52 step 6; view 2; AC-82): a tap on Month-end's heading opens or collapses its list; on Net Worth (Total) only. */
+    fun toggleMonthEnd() {
+        if (mutableState.value.screen != Screen.NET_WORTH) return
+        mutableState.update { it.copy(monthEndOpen = !it.monthEndOpen) }
     }
 
     /**
@@ -2409,7 +2445,7 @@ class AppViewModel(
     /** "<" or Android Back: back to the tab it was opened from. */
     fun closeNetWorth() {
         if (mutableState.value.screen != Screen.NET_WORTH) return
-        mutableState.update { it.copy(screen = Screen.TABS) }
+        mutableState.update { it.copy(screen = Screen.TABS, monthEndOpen = false) }
     }
 
     /** "<" or Android Back: back to the list. Ignored while a save is running. */
@@ -2421,6 +2457,7 @@ class AppViewModel(
                 screen = Screen.TABS,
                 portfolioId = null,
                 portfolioMenuOpen = false,
+                holdingsMenuColumn = null,
                 renameDialog = null,
                 deleteDialog = null,
                 deleteBlocked = null,
@@ -2429,11 +2466,70 @@ class AppViewModel(
     }
 
     fun openPortfolioMenu() {
-        if (mutableState.value.screen != Screen.PORTFOLIO) return
+        val current = mutableState.value
+        // CR14 (52 step 4): one menu at a time; not over an open sort menu.
+        if (current.screen != Screen.PORTFOLIO || current.holdingsMenuColumn != null) return
         mutableState.update { it.copy(portfolioMenuOpen = true) }
     }
 
     fun closePortfolioMenu() = mutableState.update { it.copy(portfolioMenuOpen = false) }
+
+    /**
+     * CR14 (52 step 4; view 3): a tap on a holdings heading. The ticker's sorts at once (A to Z, again Z to A); the 1-day's
+     * and the value's open their menu, drawn in the window. Only on a portfolio's screen, with no menu, dialog or save
+     * under way.
+     */
+    fun onHoldingsHeading(column: HoldingsColumn) {
+        val current = mutableState.value
+        if (current.screen != Screen.PORTFOLIO || current.saving || current.portfolioMenuOpen || current.holdingsMenuColumn != null) return
+        if (current.renameDialog != null || current.deleteDialog != null || current.deleteBlocked != null) return
+        if (column == HoldingsColumn.TICKER) {
+            useHoldingsOrder(current.holdingsOrder.after(HoldingsSortKey.TICKER))
+        } else {
+            mutableState.update { it.copy(holdingsMenuColumn = column) }
+        }
+    }
+
+    /**
+     * CR14 (52 step 4; view 3): a choice in the open sort menu: closes it and sorts; the order in force chosen again turns
+     * around. Ignored without a menu open and for a choice that is not in it.
+     */
+    fun chooseHoldingsSort(key: HoldingsSortKey) {
+        val current = mutableState.value
+        val open = current.holdingsMenuColumn ?: return
+        if (current.screen != Screen.PORTFOLIO || HoldingsSortView.columnOf(key) != open) return
+        mutableState.update { it.copy(holdingsMenuColumn = null) }
+        useHoldingsOrder(current.holdingsOrder.after(key))
+    }
+
+    /** Back or a tap outside the sort menu: closes it; the order stays. */
+    fun closeHoldingsMenu() = mutableState.update { it.copy(holdingsMenuColumn = null) }
+
+    // CR14 (52 step 4): saves wait for one another, so the store keeps the last order chosen.
+    private val holdingsOrderSaves = Mutex()
+
+    /**
+     * Applies [order] at once and keeps it in the store (section 3). The spec gives no wording for a failed save, so a
+     * failure leaves the order on the screen until the app closes (52 step 4, my reading); unreadable data shows the
+     * unreadable screen, as every save.
+     */
+    private fun useHoldingsOrder(order: HoldingsOrder) {
+        mutableState.update { it.copy(holdingsOrder = order) }
+        val target = store ?: return
+        viewModelScope.launch {
+            holdingsOrderSaves.withLock {
+                try {
+                    target.saveHoldingsOrder(order)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: UnreadableDataException) {
+                    mutableState.update { it.copy(screen = Screen.UNREADABLE) }
+                } catch (e: Exception) {
+                    // Kept on the screen only (see above).
+                }
+            }
+        }
+    }
 
     /** Rename in the menu: closes the menu and opens the dialog with the current name (wireframe 10d frame B). */
     fun openRename() {

@@ -75,11 +75,16 @@ private fun close(
 private val AC75_CLOSES =
     listOf(close("2026-01-02", "105"), close("2026-01-30", "140"), close("2026-02-01", "148"), close("2026-02-27", "160"), close("2026-03-01", "170"))
 
-/** Net Worth (Total) on Example A; [closes] the kept closes, [tapped] a marked day, [keySet] whether a history key is saved. */
+/**
+ * Net Worth (Total) on Example A; [closes] the kept closes, [tapped] a marked day, [keySet] whether a history key is saved,
+ * CR14 (52 step 7) [monthEndOpen] whether Month-end's list is open (collapsed, as the screen opens, unless a test reads its
+ * rows, as after a tap on its heading).
+ */
 private fun chartState(
     closes: List<DailyClose> = AC75_CLOSES,
     tapped: LocalDate? = null,
     keySet: Boolean = true,
+    monthEndOpen: Boolean = false,
 ): AppState {
     fun trade(
         id: String,
@@ -120,6 +125,7 @@ private fun chartState(
         closes = closes,
         historyKeySet = keySet,
         chartTapped = tapped,
+        monthEndOpen = monthEndOpen,
     )
 }
 
@@ -153,8 +159,9 @@ class NetWorthChartTalkBackTest {
     // Month-end, newest first: June is today's $10,880.00, −$80.00 against May's $10,960.00; January has no change.
     @Test
     fun eachMonthEndRow_readsItsFigures() {
-        show(chartState())
-        composeRule.onNodeWithText(string(R.string.month_end_heading)).assertExists()
+        // CR14 (52 step 7): the list opened, as after a tap on its heading; the heading reads that it is expanded.
+        show(chartState(monthEndOpen = true))
+        composeRule.onNode(hasContentDescription(string(R.string.month_end_expanded_spoken))).assertExists()
         val june = chartText(R.string.month_end_row_spoken, "2026-06", "10,880.00", chartText(R.string.spoken_minus, "80.00"))
         composeRule.onNode(hasContentDescription(june)).performScrollTo().assertIsDisplayed()
         val january = chartText(R.string.month_end_first_row_spoken, "2026-01", "10,400.00")
@@ -172,7 +179,7 @@ class NetWorthChartTalkBackTest {
     // and a month-end row valued at cost says so.
     @Test
     fun withNoCloseAndNoKey_theChartSaysSo() {
-        show(chartState(closes = emptyList(), keySet = false))
+        show(chartState(closes = emptyList(), keySet = false, monthEndOpen = true))
         // Mar 1 to May 31 at cost: $9,600.00 + $1,200.00; today the card's $10,880.00.
         val sentence = chartText(R.string.net_worth_history_spoken, "2026-03-01", "2026-06-01", "10,800.00", "10,880.00", "10,880.00", "10,800.00")
         composeRule.onNode(hasContentDescription(chartText(R.string.net_worth_history_spoken_at_cost, sentence))).assertExists()
@@ -260,7 +267,8 @@ class NetWorthChartLargestFontTest {
             ATSAssetSystemTheme {
                 Surface {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(1f)) { NetWorthScreen(chartState(), NetWorthActions({}, {})) }
+                        // CR14 (52 step 7): Month-end opened, so its rows can be reached.
+                        Box(modifier = Modifier.weight(1f)) { NetWorthScreen(chartState(monthEndOpen = true), NetWorthActions({}, {})) }
                         BottomBar(DEFAULT_TAB_ORDER, Tab.OVERALL, {})
                     }
                 }
@@ -275,7 +283,7 @@ class NetWorthChartLargestFontTest {
         assertTrue("The chart ends right of the screen", node.positionInRoot.x + node.size.width <= width + 0.5f)
         val january: SemanticsMatcher = hasContentDescription(chartText(R.string.month_end_first_row_spoken, "2026-01", "10,400.00"))
         composeRule.onNode(january).performScrollTo().assertIsDisplayed()
-        composeRule.onNode(hasText(string(R.string.month_end_heading))).assertExists()
+        composeRule.onNode(hasContentDescription(string(R.string.month_end_expanded_spoken))).assertExists()
     }
 
     @Test

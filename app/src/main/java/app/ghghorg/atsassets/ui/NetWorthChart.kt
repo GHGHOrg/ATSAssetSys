@@ -1,6 +1,7 @@
 package app.ghghorg.atsassets.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -29,8 +30,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -40,7 +45,9 @@ import app.ghghorg.atsassets.R
 import app.ghghorg.atsassets.ui.design.AtsCard
 import app.ghghorg.atsassets.ui.design.AtsRowDivider
 import app.ghghorg.atsassets.ui.design.AtsSectionHeading
+import app.ghghorg.atsassets.ui.theme.AtsIcon
 import app.ghghorg.atsassets.ui.theme.AtsTheme
+import app.ghghorg.atsassets.ui.theme.LucideIcon
 import app.ghghorg.atsassets.ui.theme.tokenDp
 import app.ghghorg.atsassets.ui.theme.typeStyle
 import kotlin.math.abs
@@ -53,6 +60,8 @@ class ChartActions(
     val onZoom: (Float, Float) -> Unit = { _, _ -> },
     // A tap at a share of the plot's width.
     val onTap: (Float) -> Unit = {},
+    // CR14 (52 step 6): a tap on Month-end's heading.
+    val onToggleMonthEnd: () -> Unit = {},
 )
 
 /**
@@ -61,12 +70,14 @@ class ChartActions(
  * one-day style on divider lines, three dates along the bottom, the line in the text color, solid for days at market
  * values and dashed in the secondary text color for days valued at cost; a tapped day's dotted line and dot. Moved by
  * finger only: a sideways drag along the timeline (an up-and-down drag scrolls the screen), two fingers to squeeze or
- * stretch, a tap to mark a day. TalkBack reads the chart as one sentence for the range in view (AC-81).
+ * stretch, a tap to mark a day. TalkBack reads the chart as one sentence for the range in view (AC-81). CR14 (52 step 6;
+ * AC-82): Month-end's rows show only while [monthEndOpen]; its heading opens and collapses them.
  */
 @Composable
 internal fun NetWorthHistorySection(
     model: NetWorthHistoryModel,
     actions: ChartActions,
+    monthEndOpen: Boolean = false,
 ) {
     AtsSectionHeading(stringResource(R.string.net_worth_history_heading))
     AtsCard {
@@ -77,12 +88,49 @@ internal fun NetWorthHistorySection(
         if (model.failed && !model.noKey) Quiet(stringResource(R.string.net_worth_history_failed))
         if (model.noKey) Quiet(stringResource(R.string.net_worth_history_no_key))
     }
-    AtsSectionHeading(stringResource(R.string.month_end_heading))
-    AtsCard(padded = false) {
-        model.monthEnds.forEachIndexed { index, row ->
-            if (index > 0) AtsRowDivider()
-            MonthEndRow(row)
+    MonthEndHeading(monthEndOpen, actions.onToggleMonthEnd)
+    if (monthEndOpen) {
+        AtsCard(padded = false) {
+            model.monthEnds.forEachIndexed { index, row ->
+                if (index > 0) AtsRowDivider()
+                MonthEndRow(row)
+            }
         }
+    }
+}
+
+/**
+ * CR14 (52 step 6; view 2; wireframe 02 marker 8): Month-end's heading, in the section heading's look, with chevron-down
+ * while the list is collapsed and chevron-up while it is open; at least 48 tall. TalkBack reads it as a heading and a
+ * button that says whether the list is collapsed or expanded.
+ */
+@Composable
+private fun MonthEndHeading(
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    val colors = AtsTheme.colors
+    val spoken = stringResource(if (open) R.string.month_end_expanded_spoken else R.string.month_end_collapsed_spoken)
+    Row(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = tokenDp("spaceTouch"))
+            .clickable(role = Role.Button, onClick = onToggle)
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+                heading()
+                onClick {
+                    onToggle()
+                    true
+                }
+            },
+        horizontalArrangement = Arrangement.spacedBy(tokenDp("cardGap")),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = stringResource(R.string.month_end_heading), style = typeStyle("label"), color = colors.textSecondary)
+        AtsIcon(if (open) LucideIcon.CHEVRON_UP else LucideIcon.CHEVRON_DOWN, tint = colors.textSecondary, size = tokenDp("fieldMarkSize"))
     }
 }
 

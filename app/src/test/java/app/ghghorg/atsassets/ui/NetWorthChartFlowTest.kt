@@ -17,8 +17,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
@@ -101,6 +103,34 @@ class NetWorthChartFlowTest {
     @Test
     fun withNoHistoryKey_theChartSaysSo() {
         assertEquals(true, onNetWorth().state.value.netWorthHistory!!.noKey)
+    }
+
+    // CR14 (52 step 6; view 2; AC-82): Month-end is collapsed each time the screen opens; a tap on its heading opens it,
+    // another collapses it; leaving and opening the screen again collapses it (not kept).
+    @Test
+    fun monthEnd_isCollapsedAtEachOpening_andItsHeadingTogglesIt() {
+        val vm = onNetWorth()
+        assertFalse(vm.state.value.monthEndOpen)
+        vm.toggleMonthEnd()
+        assertTrue(vm.state.value.monthEndOpen)
+        vm.toggleMonthEnd()
+        assertFalse(vm.state.value.monthEndOpen)
+        vm.toggleMonthEnd()
+        vm.closeNetWorth()
+        vm.openNetWorth()
+        assertFalse(vm.state.value.monthEndOpen)
+    }
+
+    // Off Net Worth (Total) the heading does nothing, and an open list does not outlive the screen.
+    @Test
+    fun monthEnd_togglesOnNetWorthOnly() {
+        val vm = started(store())
+        vm.toggleMonthEnd()
+        assertFalse(vm.state.value.monthEndOpen)
+        vm.openNetWorth()
+        vm.toggleMonthEnd()
+        vm.closeNetWorth()
+        assertFalse(vm.state.value.monthEndOpen)
     }
 
     // Off Net Worth (Total) the gestures do nothing.

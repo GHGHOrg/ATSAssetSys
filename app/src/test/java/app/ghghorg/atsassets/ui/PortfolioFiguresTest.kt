@@ -4,6 +4,8 @@ import app.ghghorg.atsassets.core.AssetType
 import app.ghghorg.atsassets.core.DayChange
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.Holding
+import app.ghghorg.atsassets.core.HoldingsOrder
+import app.ghghorg.atsassets.core.HoldingsSortKey
 import app.ghghorg.atsassets.core.Instrument
 import app.ghghorg.atsassets.core.Price
 import app.ghghorg.atsassets.core.Transaction
@@ -62,6 +64,59 @@ class PortfolioFiguresTest {
         assertEquals(listOf("+$16.00", null, null), rows.map { it.day?.text })
         assertEquals(null, PortfolioFigures.of(listOf(msft), prices, days).day)
         assertEquals(null, PortfolioFigures.of(listOf(aapl), prices).day)
+    }
+
+    // CR14 (52 step 4; AC-83): the rows in the order in force, each still with its own figures. AAPL 8 at $160 (cost
+    // $1,200, previous close $158), MSFT 2 at $400 (cost $700, previous close $410), ZETA 5 at cost $500 with no price.
+    @Test
+    fun ac83_theRowsFollowTheOrder_withTheirOwnFigures() {
+        val a = Holding("p1", "AAPL", dollars(8), dollars(1_200))
+        val m = Holding("p1", "MSFT", dollars(2), dollars(700))
+        val z = Holding("p1", "ZETA", dollars(5), dollars(500))
+        val prices = mapOf("AAPL" to price("160"), "MSFT" to price("400"))
+        val days = mapOf(("p1" to "AAPL") to DayChange(dollars(16), dollars(1_264)), ("p1" to "MSFT") to DayChange(dollars(-20), dollars(820)))
+        val holdings = listOf(a, m, z)
+        fun tickers(
+            key: HoldingsSortKey,
+            reversed: Boolean = false,
+        ): List<String> = PortfolioFigures.rows(holdings, prices, days, HoldingsOrder(key, reversed)).map { it.ticker }
+        assertEquals(listOf("AAPL", "MSFT", "ZETA"), PortfolioFigures.rows(holdings, prices, days).map { it.ticker })
+        assertEquals(listOf("ZETA", "MSFT", "AAPL"), tickers(HoldingsSortKey.TICKER, reversed = true))
+        assertEquals(listOf("AAPL", "MSFT", "ZETA"), tickers(HoldingsSortKey.DAY_VALUE))
+        assertEquals(listOf("MSFT", "AAPL", "ZETA"), tickers(HoldingsSortKey.DAY_VALUE, reversed = true))
+        assertEquals(listOf("AAPL", "MSFT", "ZETA"), tickers(HoldingsSortKey.DAY_PERCENT))
+        assertEquals(listOf("AAPL", "MSFT", "ZETA"), tickers(HoldingsSortKey.MARKET_VALUE))
+        assertEquals(listOf("MSFT", "AAPL", "ZETA"), tickers(HoldingsSortKey.MARKET_VALUE, reversed = true))
+        assertEquals(listOf("MSFT", "AAPL", "ZETA"), tickers(HoldingsSortKey.GAIN_PERCENT))
+        assertEquals(listOf("MSFT", "AAPL", "ZETA"), tickers(HoldingsSortKey.GAIN_VALUE))
+        // Each row keeps its own figures in any order.
+        val rows = PortfolioFigures.rows(holdings, prices, days, HoldingsOrder(HoldingsSortKey.GAIN_PERCENT, false))
+        assertEquals(listOf("$800.00", "$1,280.00", "$500.00"), rows.map { it.value })
+        assertEquals(listOf("−$20.00", "+$16.00", null), rows.map { it.day?.text })
+        assertEquals(listOf("−2.44%", "+1.27%", null), rows.map { it.day?.percent })
+        assertEquals(GainModel.NoPrice, rows[2].gain)
+    }
+
+    // CR14 (52 section 4, my reading): a fully sold holding shows $0.00 and no gain/loss or 1-day figure, so it sorts by
+    // market value as $0.00, before a holding with no price, and has no figure for the gain/loss and 1-day orders.
+    @Test
+    fun aFullySoldHolding_sortsAsZeroByValue_andHasNoGainOrDayFigure() {
+        val z = Holding("p1", "ZETA", dollars(5), dollars(500))
+        val prices = mapOf("AAPL" to price("160"), "OLDCO" to price("5"))
+        val holdings = listOf(aapl, oldco, z)
+        fun tickers(key: HoldingsSortKey): List<String> = PortfolioFigures.rows(holdings, prices, emptyMap(), HoldingsOrder(key, false)).map { it.ticker }
+        assertEquals(listOf("AAPL", "OLDCO", "ZETA"), tickers(HoldingsSortKey.MARKET_VALUE))
+        assertEquals(listOf("AAPL", "OLDCO", "ZETA"), tickers(HoldingsSortKey.GAIN_VALUE))
+        assertEquals(listOf("AAPL", "OLDCO", "ZETA"), tickers(HoldingsSortKey.DAY_VALUE))
+        assertEquals(
+            listOf("OLDCO", "AAPL", "ZETA"),
+            PortfolioFigures.rows(holdings, prices, emptyMap(), HoldingsOrder(HoldingsSortKey.MARKET_VALUE, true)).map { it.ticker },
+        )
+        // Reversed, the gain/loss order puts the rows with a figure smallest first and still the two without it last.
+        assertEquals(
+            listOf("AAPL", "OLDCO", "ZETA"),
+            PortfolioFigures.rows(holdings, prices, emptyMap(), HoldingsOrder(HoldingsSortKey.GAIN_VALUE, true)).map { it.ticker },
+        )
     }
 
     @Test

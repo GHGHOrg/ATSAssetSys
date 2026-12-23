@@ -4,6 +4,9 @@ import app.ghghorg.atsassets.core.DayChange
 import app.ghghorg.atsassets.core.DayChanges
 import app.ghghorg.atsassets.core.Fraction
 import app.ghghorg.atsassets.core.Holding
+import app.ghghorg.atsassets.core.HoldingSortFigures
+import app.ghghorg.atsassets.core.HoldingsOrder
+import app.ghghorg.atsassets.core.HoldingsSort
 import app.ghghorg.atsassets.core.Money
 import app.ghghorg.atsassets.core.Price
 import app.ghghorg.atsassets.core.Quantity
@@ -105,12 +108,31 @@ object PortfolioFigures {
         days: Map<Pair<String, String>, DayChange?>,
     ): DayLineModel? = DayLine.of(DayChanges.total(holdings.map { days[it.portfolioId to it.ticker] }))
 
-    /** One row per holding, in the order given; from CR5 (41) with its 1-day line from [days]. */
+    /**
+     * One row per holding; from CR5 (41) with its 1-day line from [days]. CR14 (52 step 4; view 3): in [order], sorted by
+     * the exact figures before they become text (4.10): the market value only with a price (none at cost, "no price"),
+     * and a fully sold holding as $0.00 with no gain/loss or 1-day figure (52 section 4).
+     */
     fun rows(
         holdings: List<Holding>,
         prices: Map<String, Price>,
         days: Map<Pair<String, String>, DayChange?> = emptyMap(),
-    ): List<PortfolioHoldingRowModel> = holdings.map { holding ->
+        order: HoldingsOrder = HoldingsOrder.DEFAULT,
+    ): List<PortfolioHoldingRowModel> = HoldingsSort.sorted(holdings, order) { holding ->
+        val price = prices[holding.ticker]
+        val soldOut = holding.shares.signum() == 0
+        HoldingSortFigures(
+            ticker = holding.ticker,
+            marketValue =
+            when {
+                soldOut -> Fraction.ZERO
+                price == null -> null
+                else -> Valuation.valued(holding, price).value
+            },
+            day = if (soldOut) null else days[holding.portfolioId to holding.ticker],
+            gain = if (soldOut) null else UnrealizedGains.ofHolding(holding, price),
+        )
+    }.map { holding ->
         val valued = Valuation.valued(holding, prices[holding.ticker])
         val shares = Quantity.format(holding.shares)
         val soldOut = holding.shares.signum() == 0
