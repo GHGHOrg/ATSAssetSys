@@ -177,7 +177,7 @@ private fun RatioField(
         refusal = if (refused) "" else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         label = spoken,
-        minWidth = tokenDp("fieldRatioWidth"),
+        minWidth = tokenDp("financeFieldRatioWidth"),
     )
 }
 

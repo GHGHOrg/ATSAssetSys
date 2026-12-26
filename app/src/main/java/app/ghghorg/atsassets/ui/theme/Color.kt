@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 
 // 44a step 4 (CR7; spec 6, Visual design and Number format and color; K9): every color comes from the design tokens
 // (design/tokens/, generated into TokenColors), never from a value written here. The palette of the current theme is
-// AtsTheme.colors.
+// AtsTheme.colors. Gain, loss and cash are the finance pack's (design/tokens/finance/; 53, C30).
 
 /**
  * The color of a gain or loss shown with sign [signum] (section 6): green above 0, red below, and the text's own color
@@ -16,8 +16,8 @@ import androidx.compose.ui.graphics.Color
 fun gainLossColor(signum: Int): Color {
     val colors = AtsTheme.colors
     return when {
-        signum > 0 -> colors.gain
-        signum < 0 -> colors.loss
+        signum > 0 -> colors.financeGain
+        signum < 0 -> colors.financeLoss
         else -> LocalContentColor.current
     }
 }
@@ -33,7 +33,7 @@ fun sliceColor(
     index: Int,
 ): Color {
     val colors = AtsTheme.colors
-    if (cash) return colors.sliceCash
+    if (cash) return colors.financeCash
     val slices = listOf(colors.slice1, colors.slice2, colors.slice3, colors.slice4, colors.slice5, colors.slice6)
     return slices[index % slices.size]
 }

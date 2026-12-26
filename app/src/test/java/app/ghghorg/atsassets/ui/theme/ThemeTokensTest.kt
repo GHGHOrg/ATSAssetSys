@@ -8,7 +8,9 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import kotlin.math.roundToInt
 
 // 44a step 4 (CR7; spec K9 and AC-61 (e); 44a decision 6): the theme is built from design/tokens/. The Kotlin the build
@@ -57,6 +59,17 @@ class ThemeTokensTest {
                     PinnedTokens.themeName(name) to (if (value is JsonObject) value.getValue("value") else value).jsonPrimitive.double.toFloat()
                 }.toMap()
         assertEquals(sizes, TokenBase.sizes)
+    }
+
+    // 53 step 6 (AC-84): what the finance pack holds is taken by the pack's names. The core's old names for them have the
+    // same values until the design system's v2.0.0 removes them, so only the names can show which one the app reads.
+    @Test
+    fun theApp_takesThePacksValues_byThePacksNames() {
+        val old = Regex("\\b(?:colors|palette|light|dark)\\.(gain|loss|gainOnSummary|lossOnSummary|sliceCash)\\b|\"(donut\\w+|fieldRatioWidth)\"")
+        val sources = File("src/main/java").walk().filter { it.extension == "kt" }.toList()
+        assertTrue("The app's sources are found", sources.size > 50)
+        val reads = sources.flatMap { file -> old.findAll(file.readText()).map { "${file.name}: ${it.value}" } }
+        assertEquals(emptyList<String>(), reads)
     }
 
     // Spec 6, Theme: the app's own colors only; the scheme Material draws with comes from the tokens.
