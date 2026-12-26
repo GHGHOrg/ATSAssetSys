@@ -42,8 +42,9 @@ Rules:
 Environment (user variables, set once): JAVA_HOME = Android Studio's jbr folder; ANDROID_HOME = the Android SDK folder.
 There is no local.properties file on purpose (see pitfalls).
 - Build:  .\gradlew.bat :core:assemble :app:assembleDebug
-- Test:   .\gradlew.bat :core:test :app:testDebugUnitTest :app:testReleaseUnitTest --tests "*BackupDueReleaseTest"
+- Test:   .\gradlew.bat :buildSrc:test :core:test :app:testDebugUnitTest :app:testReleaseUnitTest --tests "*BackupDueReleaseTest"
   (the filter runs only the release build's own test, so the shared unit tests don't run twice; 38a decision 1. The release build's unit tests exist through `android.onlyEnableUnitTestForTheTestedBuildType=false` in gradle.properties; 38a decision 1a.)
+  (`:buildSrc:test` runs the tests of the build's own code: the design token generator, buildSrc/src/main/kotlin/TokenFile.kt, moved there from app/build.gradle.kts in 53 step 3.)
 - Lint:   .\gradlew.bat :app:lintDebug
 - Style:  .\gradlew.bat spotlessCheck (read-only; CI runs it first). .\gradlew.bat spotlessApply rewrites files: run it only when asked, and show the diff first.
 - All three, forced fresh: add --rerun-tasks (use it for lint too, see pitfalls)
