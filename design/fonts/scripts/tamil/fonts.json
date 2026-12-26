@@ -1,0 +1,9 @@
+{
+  "script": "tamil",
+  "about": "This script's fonts (spec.md section 6; decisions.md D-67, D-99): listed here with each file's git blob and where it comes from; the files themselves are attached to each release by CI, never committed. scripts/font-check.mjs checks this list, and with --files the downloaded files. `asset` is the name GitHub gives a file on the release where it changes the file's own name (it turns [ , ] into dots; seen at v1.1.1).",
+  "source": "https://github.com/google/fonts at commit 5026800714d07231937d92eb4cceabf06e05d74e (Asap's commit, fonts/fonts.json), ofl/notosanstamil; Noto Sans Tamil 2.004",
+  "licence": "OFL.txt, SIL Open Font License 1.1: google/fonts ofl/notosanstamil/OFL.txt at the commit below, byte for byte; no Reserved Font Name",
+  "fonts": [
+    { "file": "NotoSansTamil[wdth,wght].ttf", "asset": "NotoSansTamil.wdth.wght.ttf", "family": "Noto Sans Tamil", "style": "variable, wght 100 to 900, wdth 62.5 to 100", "gitBlob": "cb08d499b2d05ef6fd8e470c36c2be47ff368f0d", "url": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosanstamil/NotoSansTamil%5Bwdth,wght%5D.ttf" }
+  ]
+}

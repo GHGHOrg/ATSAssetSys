@@ -31,7 +31,8 @@ import app.ghghorg.atsassets.ui.theme.tokenDp
 import app.ghghorg.atsassets.ui.theme.typeStyle
 
 // 44a step 6 (spec 6, Error, empty and loading states; D-16, D-27, D-33 to D-35): the catalog's messages. Bronze marks an
-// error only; a notice or a warning uses the icon color, and a finished step is never green, which is for gains. Each one's
+// error only. Since 53 (CR15; spec 6, Visual design (4); C41) the icon of a notice, a warning and a finished result has its
+// status color, the icon only; a finished step keeps the icon color. Neither is ever green, which is for gains. Each one's
 // meaning is in its words, never in the color or the icon alone (spec 6, Accessibility (5)).
 
 /** A blocked save or action: one card with a 2 dp bronze outline, circle-alert, [title] ("Not saved") in medium bronze and
@@ -61,7 +62,7 @@ internal fun AtsBlockedCard(
     }
 }
 
-/** A notice at the top of a screen: a card with Lucide's info in the icon color and the text in 14; never bronze (D-33). */
+/** A notice at the top of a screen: a card with Lucide's info in the info color and the text in 14; never bronze (D-33). */
 @Composable
 internal fun AtsNoticeBanner(
     text: String,
@@ -70,13 +71,13 @@ internal fun AtsNoticeBanner(
     val colors = AtsTheme.colors
     AtsCard(modifier = modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(tokenDp("fieldDensePadding"))) {
-            AtsIcon(LucideIcon.INFO, tint = colors.iconAction, size = tokenDp("fieldMarkSize"))
+            AtsIcon(LucideIcon.INFO, tint = colors.statusInfo, size = tokenDp("fieldMarkSize"))
             Text(text, style = typeStyle("small"), color = colors.text)
         }
     }
 }
 
-/** A consequence before it happens: medium 14 with Lucide's triangle-alert in the icon color; never bronze (D-34). */
+/** A consequence before it happens: medium 14 with Lucide's triangle-alert in the warning color, never the error's (D-34). */
 @Composable
 internal fun AtsWarningLine(
     text: String,
@@ -84,12 +85,12 @@ internal fun AtsWarningLine(
 ) {
     val colors = AtsTheme.colors
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(tokenDp("fieldDensePadding"))) {
-        AtsIcon(LucideIcon.TRIANGLE_EXCLAMATION_POINT, tint = colors.iconAction, size = tokenDp("fieldMarkSize"))
+        AtsIcon(LucideIcon.TRIANGLE_EXCLAMATION_POINT, tint = colors.statusWarning, size = tokenDp("fieldMarkSize"))
         Text(text, style = typeStyle("button"), color = colors.text)
     }
 }
 
-/** A finished result: Lucide's circle-check in the icon color beside a medium 16 heading; never green (D-35). */
+/** A finished result: Lucide's circle-check in the success color beside a medium 16 heading; never green (D-35). */
 @Composable
 internal fun AtsDoneHeading(
     text: String,
@@ -101,7 +102,7 @@ internal fun AtsDoneHeading(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(tokenDp("fieldDensePadding")),
     ) {
-        AtsIcon(LucideIcon.CIRCLE_CHECK, tint = colors.iconAction)
+        AtsIcon(LucideIcon.CIRCLE_CHECK, tint = colors.statusSuccess)
         Text(text, style = typeStyle("sectionHeading"), color = colors.text)
     }
 }

@@ -404,8 +404,8 @@ private fun SummaryCard(
 internal fun summaryGainColor(signum: Int): Color {
     val colors = AtsTheme.colors
     return when {
-        signum > 0 -> colors.gainOnSummary
-        signum < 0 -> colors.lossOnSummary
+        signum > 0 -> colors.financeGainOnSummary
+        signum < 0 -> colors.financeLossOnSummary
         else -> colors.onSummary
     }
 }

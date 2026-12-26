@@ -1,0 +1,14 @@
+{
+  "script": "simplified-chinese",
+  "about": "This script's fonts (spec.md section 6; decisions.md D-67, D-99): listed here with each file's git blob and where it comes from; the files themselves are attached to each release by CI, never committed. scripts/font-check.mjs checks this list, and with --files the downloaded files.",
+  "source": "https://github.com/welai/glow-sans/releases/tag/v0.93 (published 2021-09-10; repository archived 2023-08-27), each file taken from its zip; md5-v0.93.txt in the release lists each zip's MD5",
+  "licence": "OFL.txt, SIL Open Font License 1.1: Glow Sans ships no licence file; its fonts' name table (IDs 0, 13 and 14) says \"Glow Sans (c) 2021 Project Welai\" and the SIL OFL 1.1, with no Reserved Font Name; the OFL text below that line is google/fonts ofl/notosanstamil/OFL.txt from its first line of dashes",
+  "fonts": [
+    { "file": "GlowSansSC-Normal-Regular.otf", "family": "Glow Sans SC Normal", "style": "normal 400", "gitBlob": "7e75c2e83b6bdafa65ce6c3a123c93418c588843", "url": "https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Normal-v0.93.zip", "inZip": "GlowSansSC-Normal-Regular.otf" },
+    { "file": "GlowSansSC-Normal-Book.otf", "family": "Glow Sans SC Normal", "style": "normal 500", "gitBlob": "06e86e68aecf94eeb23e86e375d449e6474e87c1", "url": "https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Normal-v0.93.zip", "inZip": "GlowSansSC-Normal-Book.otf" },
+    { "file": "GlowSansSC-Normal-Bold.otf", "family": "Glow Sans SC Normal", "style": "normal 700", "gitBlob": "0023eaf1796232ec6efcf84797af1fb315127e15", "url": "https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Normal-v0.93.zip", "inZip": "GlowSansSC-Normal-Bold.otf" },
+    { "file": "GlowSansSC-Condensed-Regular.otf", "family": "Glow Sans SC Condensed", "style": "normal 400", "gitBlob": "895b880eb8ac1911d81c8953355885a36340e2f3", "url": "https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Condensed-v0.93.zip", "inZip": "GlowSansSC-Condensed-Regular.otf" },
+    { "file": "GlowSansSC-Condensed-Book.otf", "family": "Glow Sans SC Condensed", "style": "normal 500", "gitBlob": "331e944e7e3e05f686018636ecfb1a397a9862d9", "url": "https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Condensed-v0.93.zip", "inZip": "GlowSansSC-Condensed-Book.otf" },
+    { "file": "GlowSansSC-Condensed-Bold.otf", "family": "Glow Sans SC Condensed", "style": "normal 700", "gitBlob": "82bf1077029cb3012ce3c499f1e1f8aa8041c0ac", "url": "https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Condensed-v0.93.zip", "inZip": "GlowSansSC-Condensed-Bold.otf" }
+  ]
+}

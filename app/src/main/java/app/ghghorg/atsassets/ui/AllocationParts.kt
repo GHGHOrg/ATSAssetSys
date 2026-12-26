@@ -148,10 +148,10 @@ private fun Donut(
     val labelStyle = typeStyle("dayHead").copy(color = sliceLabelColor())
     val labels = rows.map { stringResource(R.string.allocation_percent, it.percent) }
     val fontScale = LocalDensity.current.fontScale
-    val ringPart = tokenNumber("donutRing") / tokenNumber("donutSize")
-    val gapDegrees = tokenNumber("donutGapDegrees")
+    val ringPart = tokenNumber("financeDonutRing") / tokenNumber("financeDonutSize")
+    val gapDegrees = tokenNumber("financeDonutGapDegrees")
     BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val side = min(maxWidth, tokenDp("donutSize") * maxOf(1f, fontScale))
+        val side = min(maxWidth, tokenDp("financeDonutSize") * maxOf(1f, fontScale))
         val tap = if (onOpen == null) Modifier else Modifier.clickable(onClick = onOpen)
         Canvas(modifier = Modifier.size(side).then(tap).clearAndSetSemantics { }) {
             val thickness = this.size.minDimension * ringPart
@@ -218,7 +218,7 @@ private fun AllocationRow(
         horizontalArrangement = Arrangement.spacedBy(tokenDp("rowControlGap")),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.size(tokenDp("donutSwatch")).background(color, CircleShape))
+        Box(modifier = Modifier.size(tokenDp("financeDonutSwatch")).background(color, CircleShape))
         Text(text = name, style = typeStyle("body"), color = colors.text, modifier = Modifier.weight(1f))
         if (row.percentInRow) {
             Text(text = stringResource(R.string.allocation_percent, row.percent), style = typeStyle("small"), color = colors.textSecondary)

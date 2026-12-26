@@ -89,6 +89,18 @@ class IconFilesTest {
         return fields.first { it.getInt(null) == res }.name
     }
 
+    // 53 step 5 (CR15, AC-84): the portfolio, allocation and cash icons are the finance pack's; its files are the ones the
+    // drawables were converted from.
+    @Test
+    fun thePacksIcons_areTheOnesTheAppShips() {
+        for (name in listOf("briefcase", "chart-pie", "wallet")) {
+            val pack = File(dir(), "finance/lucide/$name.svg")
+            assertTrue("$name.svg in design/icons/finance/lucide/", pack.isFile)
+            assertEquals(name, File(dir(), "lucide/$name.svg").readText(), pack.readText())
+            assertTrue("$name is in the app's list", LucideIcon.entries.any { it.file == name })
+        }
+    }
+
     @Test
     fun lucidesLicence_isKeptWithTheIcons() {
         val licence = File(dir(), "LICENSE-lucide")

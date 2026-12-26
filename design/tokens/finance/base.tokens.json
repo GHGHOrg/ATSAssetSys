@@ -1,0 +1,7 @@
+{
+  "$description": "Corporate Design System, the finance pack's sizes, the same in both themes (decisions.md D-52, D-102; spec.md 4.1, 7.2, 7.8). W3C design tokens, DTCG 2025.10.",
+  "finance": {
+    "field": { "$type": "dimension", "ratio-width": { "$value": { "value": 64, "unit": "px" }, "$description": "A ratio's number field, at least this wide and sized to its content (spec.md 7.2)." } },
+    "donut": { "$description": "The finance pack's donut: its sizes. The donut's kind and rules are the core's (spec.md 7.8, 7.9; D-75, D-102).", "size": { "$type": "dimension", "$value": { "value": 168, "unit": "px" } }, "ring": { "$type": "dimension", "$value": { "value": 30, "unit": "px" } }, "swatch": { "$type": "dimension", "$value": { "value": 16, "unit": "px" } }, "gap-degrees": { "$type": "number", "$value": 2, "$description": "The small gap between slices." } }
+  }
+}

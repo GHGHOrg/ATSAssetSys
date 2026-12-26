@@ -156,7 +156,7 @@ private fun Chart(
             model.spoken.highest,
             model.spoken.lowest,
         ).let { if (model.spoken.someAtCost) stringResource(R.string.net_worth_history_spoken_at_cost, it) else it }
-    val height = tokenDp("donutSize") * maxOf(1f, density.fontScale)
+    val height = tokenDp("financeDonutSize") * maxOf(1f, density.fontScale)
     val line = with(density) { tokenDp("fieldFocusOutline").toPx() }
     val grid = with(density) { tokenDp("fieldOutline").toPx() }
     val dash = PathEffect.dashPathEffect(floatArrayOf(gap, with(density) { tokenDp("barLineGap").toPx() }))

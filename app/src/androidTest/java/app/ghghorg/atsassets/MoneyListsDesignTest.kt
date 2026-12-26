@@ -159,7 +159,7 @@ class MoneyListsDesignTest {
         val figures = composeRule.onAllNodes(hasText("+$800.00"), useUnmergedTree = true)
         val styles = figures.fetchSemanticsNodes().indices.map { figures[it].laidOutStyle() }
         val total = checkNotNull(styles.singleOrNull { it.fontSize == 32.sp }) { "One total in 32 among ${styles.map { it.fontSize }}" }
-        assertTrue("Total ${describe(total.color)}", sameColor(total.color, TokenColors.light.gainOnSummary, tolerance = 0))
+        assertTrue("Total ${describe(total.color)}", sameColor(total.color, TokenColors.light.financeGainOnSummary, tolerance = 0))
         // The column head "Realized gain/loss" is hidden from TalkBack (as since 26), so it has no text node to read; its type
         // role is checked on a portfolio's screen (HoldingsDesignTest). The card's heading is read as one.
         val heading = composeRule.onNode(isHeading() and hasText(string(R.string.gains_by_holding)), useUnmergedTree = true).laidOutStyle()

@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,8 +23,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.ghghorg.atsassets.ui.design.AtsBlockedCard
 import app.ghghorg.atsassets.ui.design.AtsButton
 import app.ghghorg.atsassets.ui.design.AtsChip
+import app.ghghorg.atsassets.ui.design.AtsDoneHeading
+import app.ghghorg.atsassets.ui.design.AtsNoticeBanner
+import app.ghghorg.atsassets.ui.design.AtsProgressRow
 import app.ghghorg.atsassets.ui.design.AtsRadioRow
 import app.ghghorg.atsassets.ui.design.AtsTextField
+import app.ghghorg.atsassets.ui.design.AtsWarningLine
 import app.ghghorg.atsassets.ui.design.ButtonKind
 import app.ghghorg.atsassets.ui.theme.ATSAssetSystemTheme
 import app.ghghorg.atsassets.ui.theme.Asap
@@ -124,6 +130,51 @@ class ComponentsDesignTest {
         val outline = root.colorAt(rootBounds.left + edge, card.center.y)
         assertTrue("Outline ${describe(outline)}, expected ${describe(colors.error)}", sameColor(outline, colors.error))
     }
+
+    // 53 step 7 (CR15; spec 6, Visual design (4); AC-61 (e); C41): a notice's info, a warning's triangle and a finished
+    // result's check are drawn in their status colors, the icon only; their words stay in the text color, and the check of a
+    // finished step (a progress row) keeps the icon color. The figures are read from the drawn icons, not from the code.
+    private fun checkStatusIcons(dark: Boolean) {
+        show(dark) {
+            AtsNoticeBanner("Exported")
+            AtsWarningLine("This cannot be undone")
+            AtsDoneHeading("Restored")
+            AtsProgressRow("File read", done = true)
+        }
+        val colors = palette(dark)
+        val expected =
+            mapOf(
+                "info" to colors.statusInfo,
+                "triangle-exclamation-point" to colors.statusWarning,
+                "circle-check" to colors.statusSuccess,
+                "check" to colors.iconAction,
+            )
+        val icons = composeRule.drawnIcons().toMap()
+        assertEquals(expected.keys, icons.keys)
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        for ((file, bounds) in icons) {
+            val drawn =
+                (bounds.top.toInt() until bounds.bottom.toInt()).flatMap { y ->
+                    (bounds.left.toInt() until bounds.right.toInt()).map { x -> pixels[x, y] }
+                }
+            // The lines' middles are drawn in the full color; only their edges are mixed with the surface.
+            for (color in expected.values.toSet() + colors.error) {
+                val count = drawn.count { sameColor(it, color) }
+                val wanted = color == expected.getValue(file)
+                assertTrue("$file, dark $dark: $count px of ${describe(color)}, wanted $wanted", if (wanted) count >= 20 else count == 0)
+            }
+        }
+        for (words in listOf("Exported", "This cannot be undone", "Restored", "File read")) {
+            val style = composeRule.onNode(hasText(words), useUnmergedTree = true).laidOutStyle()
+            assertTrue("$words ${describe(style.color)}", sameColor(style.color, colors.text, tolerance = 0))
+        }
+    }
+
+    @Test
+    fun statusIcons_haveTheirStatusColors_andTheirWordsDoNot_light() = checkStatusIcons(dark = false)
+
+    @Test
+    fun statusIcons_haveTheirStatusColors_andTheirWordsDoNot_dark() = checkStatusIcons(dark = true)
 
     @Test
     fun selectedRadioRow_hasItsDot() {

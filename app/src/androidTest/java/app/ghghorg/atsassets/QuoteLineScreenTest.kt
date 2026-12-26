@@ -166,7 +166,7 @@ class QuoteLineScreenTest {
         assertEquals(16.sp, figures.layoutInput.style.fontSize)
         assertTrue("The figures' text color", sameColor(figures.layoutInput.style.color, TokenColors.light.text))
         val change = spanColor(figures, text(R.string.gain_figures, "+$66.66", "+4.17%"))
-        assertTrue("The change ${change?.let(::describe)}, expected the gain color", change != null && sameColor(change, TokenColors.light.gain))
+        assertTrue("The change ${change?.let(::describe)}, expected the gain color", change != null && sameColor(change, TokenColors.light.financeGain))
         val (_, details) = composeRule.layoutOf(hasText(detailsLine()))
         assertEquals(14.sp, details.layoutInput.style.fontSize)
         assertTrue("The details' color", sameColor(details.layoutInput.style.color, TokenColors.light.textSecondary))
@@ -179,7 +179,7 @@ class QuoteLineScreenTest {
         val part = text(R.string.gain_figures, "−$100.00", "−6.25%")
         val (_, figures) = composeRule.layoutOf(hasText(text(R.string.quote_label) + " $1,500.00 " + part))
         val change = spanColor(figures, part)
-        assertTrue("The change ${change?.let(::describe)}, expected the loss color", change != null && sameColor(change, TokenColors.light.loss))
+        assertTrue("The change ${change?.let(::describe)}, expected the loss color", change != null && sameColor(change, TokenColors.light.financeLoss))
     }
 
     @Test

@@ -1,0 +1,31 @@
+{
+  "about": "Every icon and licence file of the core with its git blob (decisions.md D-84; spec.md section 5). scripts/icon-check.mjs compares them; nothing is downloaded. A pack's icons keep their own hashes.json in icons/<pack>/ (D-85).",
+  "lucide": "1.72.0",
+  "files": [
+    { "file": "LICENSE-lucide", "gitBlob": "718bb3f0e44153809972abed31839375804bf652" },
+    { "file": "lucide/arrow-down.svg", "gitBlob": "3244b63e3147e5e8b359f20458106bc74572d331" },
+    { "file": "lucide/arrow-up.svg", "gitBlob": "50a81cb370d77bccdab4e91c1aeff36b763cdfbf" },
+    { "file": "lucide/briefcase.svg", "gitBlob": "ef4dbd857c3677d518112b9200537b02906d16f7" },
+    { "file": "lucide/calendar.svg", "gitBlob": "4679497031a9540a311f6223da003ce26f638e24" },
+    { "file": "lucide/chart-pie.svg", "gitBlob": "264a0b0e051e924bdf031cd53bd2cfde552a6da2" },
+    { "file": "lucide/check.svg", "gitBlob": "5abe1527434e7b251bde0661f99af96178976d8c" },
+    { "file": "lucide/chevron-down.svg", "gitBlob": "e70d30b88399a721cd5d20d0d26756608cf8c42b" },
+    { "file": "lucide/chevron-left.svg", "gitBlob": "056d5abc06e44940302c8b2a1912a382ea26b36d" },
+    { "file": "lucide/chevron-right.svg", "gitBlob": "db62a0c20181edd6173722b2a483e0b85e30f240" },
+    { "file": "lucide/chevron-up.svg", "gitBlob": "b011f77212616bf402f6b7686ce8476f28b0edd2" },
+    { "file": "lucide/circle-check.svg", "gitBlob": "14e45c58c9ece47f2204e89d19d8463f485325a0" },
+    { "file": "lucide/circle-exclamation-point.svg", "gitBlob": "578d25c022d9dd30b851d4ad72d9ec7640408a21" },
+    { "file": "lucide/ellipsis-vertical.svg", "gitBlob": "1de61600dd58dae78ff16549ce7ab62b54afba5c" },
+    { "file": "lucide/ellipsis.svg", "gitBlob": "68456c39be516d1d14aee329ca3b0056ba84d3c5" },
+    { "file": "lucide/eye-off.svg", "gitBlob": "0083aaa8722f3b9d2b24a316f9cc6125a248c14c" },
+    { "file": "lucide/eye.svg", "gitBlob": "e5e78706b2be5dd6510cbcf20f6207486c037c34" },
+    { "file": "lucide/info.svg", "gitBlob": "2a46eac2b55a1ead226035d1efa8721f6f08bd17" },
+    { "file": "lucide/loader-circle.svg", "gitBlob": "cc065ca41b26aadf640ed2bbd9828f72796a9332" },
+    { "file": "lucide/lock.svg", "gitBlob": "b2b32d1293ad7b767e5b7907daaa2846e3898910" },
+    { "file": "lucide/plus.svg", "gitBlob": "41f92bb93eb6626368d71c9884127bbcf7d3ccdf" },
+    { "file": "lucide/settings.svg", "gitBlob": "4c6263af909841a3911f41a385021778eacba736" },
+    { "file": "lucide/triangle-exclamation-point.svg", "gitBlob": "3232fb062dc26463279016cd7483677de9ef9bbd" },
+    { "file": "lucide/wallet.svg", "gitBlob": "9d63559bba6089c644b17d7bb6243a1fae01001e" },
+    { "file": "lucide/x.svg", "gitBlob": "e31794349d3eecea1b3ae8e974b68bb8f4becda7" }
+  ]
+}
