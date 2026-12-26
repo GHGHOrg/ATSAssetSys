@@ -23,14 +23,13 @@ object TokenFile {
 
     /**
      * One theme's colors ("light" or "dark") as ATS takes them (spec C30): the core's, its slots replaced by the finance
-     * pack's palette, and the pack's own under its name. Without a pack folder the core alone, until 53 step 5.
+     * pack's palette, and the pack's own under its name. A missing pack file stops the build: the core alone is grey and red.
      */
     fun readTheme(
         tokens: File,
         theme: String,
     ): Map<String, Token> {
         val core = read(File(tokens, "color.$theme.tokens.json"))
-        if (!hasPack(tokens)) return core
         val palette = read(packFile(tokens, "palette.tokens.json"))
         for (slot in palette.keys) {
             check(slot in core && HUE_OR_SLOT.containsMatchIn(slot)) {
@@ -43,10 +42,8 @@ object TokenFile {
     /** The sizes and type, the core's and the finance pack's own. */
     fun readBase(tokens: File): Map<String, Token> {
         val core = read(File(tokens, "base.tokens.json"))
-        return if (hasPack(tokens)) core + read(packFile(tokens, "base.tokens.json")) else core
+        return core + read(packFile(tokens, "base.tokens.json"))
     }
-
-    private fun hasPack(tokens: File) = File(tokens, "finance").isDirectory
 
     private fun packFile(
         tokens: File,
@@ -157,7 +154,7 @@ object TokenFile {
                 "            \"${camel(name.replace('.', '-'))}\" to ${decimal(resolve(base, name).value)}"
             }
         return buildString {
-            appendLine("// Generated from design/tokens/ by app/build.gradle.kts (DesignTokensKotlin; 44a step 4). Do not edit:")
+            appendLine("// Generated from design/tokens/ by buildSrc/ (DesignTokensKotlin; 44a step 4, 53). Do not edit:")
             // 47 step 8: one line, so the generated file keeps its line count (and the debug dex its line numbers).
             appendLine(
                 "// change the token files in GHGHOrg/corporate-design-system and raise the pin in design/PIN.json " +

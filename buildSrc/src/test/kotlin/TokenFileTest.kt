@@ -146,12 +146,13 @@ class TokenFileTest {
         assertEquals("design/tokens/finance/palette.tokens.json names color.palette.neutral-9, which is no slot of the core", refused.message)
     }
 
-    // Until the pin is raised (53 step 5): v1.0.0 has no pack, and its core holds finished values.
+    // Since the pin was raised (53 step 5): the core alone is never read, not even when the whole pack is missing.
     @Test
-    fun withoutAPack_theCoreAloneIsRead() {
+    fun withoutAPack_theBuildStops() {
         val dir = tokenFolder(pack = false)
-        assertEquals("#F1F3F5", TokenFile.hex(TokenFile.readTheme(dir, "light"), "color.page"))
-        assertEquals(setOf("space.touch"), TokenFile.readBase(dir).keys)
+        val refused = assertThrows(IllegalStateException::class.java) { TokenFile.readTheme(dir, "light") }
+        assertTrue(refused.message, refused.message!!.startsWith("design/tokens/finance/palette.tokens.json is missing"))
+        assertThrows(IllegalStateException::class.java) { TokenFile.readBase(dir) }
     }
 
     private companion object {
