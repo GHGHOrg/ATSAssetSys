@@ -33,8 +33,8 @@ private fun dayColor(
 ): Color {
     val colors = AtsTheme.colors
     return when (daySign(day)) {
-        1 -> if (onSummary) colors.gainOnSummary else colors.gain
-        -1 -> if (onSummary) colors.lossOnSummary else colors.loss
+        1 -> if (onSummary) colors.financeGainOnSummary else colors.financeGain
+        -1 -> if (onSummary) colors.financeLossOnSummary else colors.financeLoss
         else -> if (onSummary) colors.onSummary else gainLossColor(0)
     }
 }

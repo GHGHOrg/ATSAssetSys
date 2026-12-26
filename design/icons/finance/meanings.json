@@ -1,0 +1,8 @@
+{
+  "about": "The finance pack's icon records (decisions.md D-85, D-90, D-95, D-98; spec.md 5.1), in the core's form. The core keeps its records of these three, marked leaving for this pack, until plan/open-items.md OI-9 removes them from the core list.",
+  "icons": [
+    { "file": "chart-pie", "meaning": "allocation", "use": "Part-to-whole view", "mirror": false, "source": "lucide", "release": "1.72.0", "marketReview": { "date": "2026-12-04", "by": "owner" } },
+    { "file": "briefcase", "meaning": "portfolio", "use": "A portfolio", "mirror": false, "source": "lucide", "release": "1.72.0", "marketReview": { "date": "2026-12-04", "by": "owner" } },
+    { "file": "wallet", "meaning": "cash", "use": "Cash", "mirror": false, "source": "lucide", "release": "1.72.0", "marketReview": { "date": "2026-12-04", "by": "owner" } }
+  ]
+}

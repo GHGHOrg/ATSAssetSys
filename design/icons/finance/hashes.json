@@ -1,0 +1,9 @@
+{
+  "about": "Every icon file of the finance pack with its git blob (decisions.md D-84, D-85; spec.md 5.1). Copied byte for byte from the core's icons/lucide/ (Lucide 1.72.0, licensed as icons/LICENSE-lucide, which ships with every app). scripts/icon-check.mjs compares them; nothing is downloaded.",
+  "lucide": "1.72.0",
+  "files": [
+    { "file": "lucide/chart-pie.svg", "gitBlob": "264a0b0e051e924bdf031cd53bd2cfde552a6da2" },
+    { "file": "lucide/briefcase.svg", "gitBlob": "ef4dbd857c3677d518112b9200537b02906d16f7" },
+    { "file": "lucide/wallet.svg", "gitBlob": "9d63559bba6089c644b17d7bb6243a1fae01001e" }
+  ]
+}

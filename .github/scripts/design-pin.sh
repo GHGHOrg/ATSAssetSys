@@ -54,6 +54,9 @@ case "$mode" in
         exit 1
       fi
     fi
+    # 53 step 2 (CR15): since v1.4.0 a check of the design system reads files at HEAD, so the scratch repository's HEAD is
+    # the tag's commit. Only after the signature check; a tag on a tree (the test's) has no commit and keeps no HEAD.
+    if [ -n "$commit" ]; then git -C "$scratch" update-ref --no-deref HEAD "$commit"; fi
     git -C "$scratch" read-tree "$tree"
     git -C "$scratch" checkout-index -a -f
     if [ ! -d "$scratch/scripts" ]; then

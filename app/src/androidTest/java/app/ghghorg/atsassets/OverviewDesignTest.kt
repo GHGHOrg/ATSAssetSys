@@ -126,7 +126,7 @@ class OverviewDesignTest {
             ).fetchSemanticsNodes().first().boundsInRoot
         // The 16 dp swatch is first in the row: its middle is 8 dp in.
         val swatch = composeRule.onRoot().colorAt(row.left + with(composeRule.density) { 8.dp.toPx() }, row.center.y)
-        assertTrue("Swatch ${describe(swatch)}, expected ${describe(TokenColors.light.sliceCash)}", sameColor(swatch, TokenColors.light.sliceCash))
+        assertTrue("Swatch ${describe(swatch)}, expected ${describe(TokenColors.light.financeCash)}", sameColor(swatch, TokenColors.light.financeCash))
     }
 
     @Test
