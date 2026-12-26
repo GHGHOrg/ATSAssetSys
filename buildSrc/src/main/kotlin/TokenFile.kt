@@ -14,6 +14,61 @@ object TokenFile {
         return into
     }
 
+    // The design system's tiers since its v1.6.0: a role points to a slot (color.palette.*), a slot to a hue (color.hue.*),
+    // a pack's own under its name (finance.color.hue.*). Only roles are for apps (AC-84).
+    private val HUE_OR_SLOT = Regex("(^|\\.)color\\.(hue|palette)\\.")
+
+    // The longest chain at v1.8.0 is 3 steps; more than this is a loop.
+    private const val MOST_STEPS = 10
+
+    /**
+     * One theme's colors ("light" or "dark") as ATS takes them (spec C30): the core's, its slots replaced by the finance
+     * pack's palette, and the pack's own under its name. Without a pack folder the core alone, until 53 step 5.
+     */
+    fun readTheme(
+        tokens: File,
+        theme: String,
+    ): Map<String, Token> {
+        val core = read(File(tokens, "color.$theme.tokens.json"))
+        if (!hasPack(tokens)) return core
+        val palette = read(packFile(tokens, "palette.tokens.json"))
+        for (slot in palette.keys) {
+            check(slot in core && HUE_OR_SLOT.containsMatchIn(slot)) {
+                "design/tokens/finance/palette.tokens.json names $slot, which is no slot of the core"
+            }
+        }
+        return core + palette + read(packFile(tokens, "color.$theme.tokens.json"))
+    }
+
+    /** The sizes and type, the core's and the finance pack's own. */
+    fun readBase(tokens: File): Map<String, Token> {
+        val core = read(File(tokens, "base.tokens.json"))
+        return if (hasPack(tokens)) core + read(packFile(tokens, "base.tokens.json")) else core
+    }
+
+    private fun hasPack(tokens: File) = File(tokens, "finance").isDirectory
+
+    private fun packFile(
+        tokens: File,
+        name: String,
+    ): File {
+        val file = File(tokens, "finance/$name")
+        check(file.isFile) { "design/tokens/finance/$name is missing: ATS reads the design system through its finance pack (spec C30)" }
+        return file
+    }
+
+    /** The color roles, each token's name to its name in the theme: color.on-band is onBand, finance.color.gain financeGain. */
+    fun colorRoles(all: Map<String, Token>): Map<String, String> {
+        val roles = all.filter { (name, token) -> token.type == "color" && !HUE_OR_SLOT.containsMatchIn(name) }.keys
+        return roles.associateWith { camel(it.removePrefix("color.").replace(".color.", "-")) }
+    }
+
+    /** The color [name] holds in the end, as "#RRGGBB". */
+    fun hex(
+        all: Map<String, Token>,
+        name: String,
+    ): String = (resolve(all, name).value as Map<*, *>)["hex"] as String
+
     private fun collect(
         group: Map<*, *>,
         prefix: String,
@@ -38,9 +93,16 @@ object TokenFile {
         all: Map<String, Token>,
         name: String,
     ): Token {
+        val path = mutableListOf(name)
         var token = all.getValue(name)
-        while ((token.value as? String)?.startsWith("{") == true) token = all.getValue((token.value as String).trim('{', '}'))
-        return token
+        while (true) {
+            val target = (token.value as? String)?.takeIf { it.startsWith("{") }?.trim('{', '}') ?: return token
+            token = checkNotNull(all[target]) { "Design token ${path.last()} refers to $target, which no token file holds" }
+            path += target
+            check(path.size <= MOST_STEPS && path.indexOf(target) == path.lastIndex) {
+                "Design token $name: its references do not end: ${path.joinToString()}"
+            }
+        }
     }
 
     private fun camel(name: String): String {
@@ -64,11 +126,11 @@ object TokenFile {
         dark: Map<String, Token>,
         base: Map<String, Token>,
     ): String {
-        val colors = light.filter { it.value.type == "color" }.keys.map { it.removePrefix("color.") }
-        val darkColors = dark.filter { it.value.type == "color" }.keys.map { it.removePrefix("color.") }
-        require(darkColors == colors) { "light and dark differ (D-04)" }
+        val roles = colorRoles(light)
+        require(colorRoles(dark) == roles) { "light and dark differ (D-04)" }
+        val colors = roles.values
 
-        fun argbMap(all: Map<String, Token>) = colors.joinToString(",\n") { "            \"${camel(it)}\" to ${argb(resolve(all, "color.$it").value as Map<*, *>)}" }
+        fun argbMap(all: Map<String, Token>) = roles.entries.joinToString(",\n") { (token, role) -> "            \"$role\" to ${argb(resolve(all, token).value as Map<*, *>)}" }
 
         fun shadow(all: Map<String, Token>) = (all.getValue("shadow.card").value as List<*>).joinToString(", ") { layer ->
             layer as Map<*, *>
@@ -76,13 +138,13 @@ object TokenFile {
             val sizes = listOf("offsetX", "offsetY", "blur", "spread").joinToString(", ") { px(layer[it]).toString() }
             "TokenShadowLayer(Color($color), $sizes)"
         }
-        val roles =
+        val typeRoles =
             base.keys
                 .filter { it.startsWith("type.") }
                 .map { it.split('.')[1] }
                 .distinct()
         val types =
-            roles.joinToString(",\n") { role ->
+            typeRoles.joinToString(",\n") { role ->
                 val family = resolve(base, "type.$role.family").value as String
                 val size = px(base.getValue("type.$role.size").value)
                 val line = px(base.getValue("type.$role.line-height").value)
@@ -91,8 +153,8 @@ object TokenFile {
             }
         val sizeTokens = base.filter { (name, token) -> !name.startsWith("type.") && token.type in setOf("dimension", "number") }
         val sizes =
-            sizeTokens.entries.joinToString(",\n") { (name, token) ->
-                "            \"${camel(name.replace('.', '-'))}\" to ${decimal(token.value)}"
+            sizeTokens.keys.joinToString(",\n") { name ->
+                "            \"${camel(name.replace('.', '-'))}\" to ${decimal(resolve(base, name).value)}"
             }
         return buildString {
             appendLine("// Generated from design/tokens/ by app/build.gradle.kts (DesignTokensKotlin; 44a step 4). Do not edit:")
@@ -113,7 +175,7 @@ object TokenFile {
             appendLine("internal data class TokenType(val family: String, val size: Int, val lineHeight: Int, val weight: Int)")
             appendLine()
             appendLine("internal class TokenPalette(private val argb: Map<String, Long>, val cardShadow: List<TokenShadowLayer>) {")
-            colors.forEach { appendLine("    val ${camel(it)}: Color get() = Color(argb.getValue(\"${camel(it)}\"))") }
+            colors.forEach { appendLine("    val $it: Color get() = Color(argb.getValue(\"$it\"))") }
             appendLine("}")
             appendLine()
             appendLine("internal object TokenColors {")

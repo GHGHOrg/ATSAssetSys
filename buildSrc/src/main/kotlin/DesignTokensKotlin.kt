@@ -20,12 +20,11 @@ abstract class DesignTokensKotlin : DefaultTask() {
 
     @TaskAction
     fun write() {
-        val light = TokenFile.read(tokens.file("color.light.tokens.json").get().asFile)
-        val dark = TokenFile.read(tokens.file("color.dark.tokens.json").get().asFile)
-        val base = TokenFile.read(tokens.file("base.tokens.json").get().asFile)
+        val from = tokens.get().asFile
+        val kotlin = TokenFile.kotlin(TokenFile.readTheme(from, "light"), TokenFile.readTheme(from, "dark"), TokenFile.readBase(from))
         val dir = output.get().asFile.resolve("app/ghghorg/atsassets/ui/theme")
         dir.deleteRecursively()
         dir.mkdirs()
-        dir.resolve("DesignTokens.kt").writeText(TokenFile.kotlin(light, dark, base))
+        dir.resolve("DesignTokens.kt").writeText(kotlin)
     }
 }
