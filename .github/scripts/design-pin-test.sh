@@ -109,6 +109,18 @@ says "it says why" "v1.2.0's own checks fail; design/ is unchanged"
   && { echo "ok      design/ is unchanged after the refusal"; passed=$((passed + 1)); } \
   || { echo "FAILED  design/ changed after the refusal"; failed=$((failed + 1)); }
 
+# 53 step 2 (CR15): a real release's tag names a commit, and since v1.4.0 one of the design system's own checks reads a
+# file at HEAD. commit-tree makes the commit in the made-up repository only, so nothing of yours is signed or skipped.
+printf 'readme 3\n' > "$up/README.md"
+printf '%s\n' 'import { test } from "node:test";' 'import { execFileSync } from "node:child_process";' \
+  'test("reads a file at HEAD", () => { execFileSync("git", ["cat-file", "blob", "HEAD:README.md"]); });' > "$up/scripts/ok.test.mjs"
+git -C "$up" add -A
+commit="$(git -C "$up" -c user.name=test -c user.email=test@example.invalid commit-tree -m 'made up' "$(git -C "$up" write-tree)")"
+git -C "$up" tag v1.3.0 "$commit"
+expect 0 "refresh runs a tag's checks that read files at HEAD" bash "$script" refresh v1.3.0 "$app"
+expect 0 "PIN.json names the tag's commit" grep -q "\"commit\": \"$commit\"" "$app/design/PIN.json"
+expect 0 "check passes on v1.3.0" bash "$script" check "$app"
+
 expect 2 "refresh refuses a TAG that is not vN.N.N" bash "$script" refresh main "$app"
 expect 1 "refresh fails on a tag that does not exist" bash "$script" refresh v9.9.9 "$app"
 expect 2 "an unknown mode is refused" bash "$script" pin "$app"
